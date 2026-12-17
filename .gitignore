@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# collected data stays local, never push victim or suspect data
+data/raw/
+data/records.jsonl
+data/manifest.jsonl
+data/synthetic/
+data/inbox/
+*.egg-info/
+.DS_Store
