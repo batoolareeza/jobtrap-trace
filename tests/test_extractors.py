@@ -62,3 +62,14 @@ def test_urls_and_selectors():
 
 def test_normalize_number_helper():
     assert normalize_pk_number("0399-1234567") == SAME
+
+
+def test_urdu_label_between_two_numbers_belongs_to_the_second():
+    a, b = extract_phones("واٹس ایپ: 0399-6330434 جاز کیش 0399 954 8620")
+    assert a["whatsapp"] and a["wallet"] is None
+    assert b["wallet"] == "jazzcash" and not b["whatsapp"]
+
+
+def test_trailing_label_after_last_number_still_works():
+    p = extract_phones("call 03991234567 (WhatsApp)")[0]
+    assert p["whatsapp"]

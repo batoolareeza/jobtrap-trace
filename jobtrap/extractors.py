@@ -74,12 +74,15 @@ def _overlaps(span, taken):
 
 
 def _keyword_near(text, start, end, pattern, prev_end, next_start, before=35, after=14):
-    """A label usually sits just before a number ('WhatsApp: 0300...') or right after it
-    ('0300... (WhatsApp)'). We never look across a neighbouring number."""
+    """A label usually sits just before a number ('WhatsApp: 0300...').
+    A label between two numbers belongs to the NEXT one. Only after the LAST number
+    do we accept a trailing label like '0300... (WhatsApp)'."""
     left = text[max(prev_end, start - before):start]
     if pattern.search(left):
         return True
-    m = pattern.search(text[end:min(next_start, end + after)])
+    if next_start < len(text):
+        return False
+    m = pattern.search(text[end:end + after])
     return bool(m and m.start() <= 4)
 
 
