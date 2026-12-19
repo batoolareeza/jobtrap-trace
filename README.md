@@ -32,6 +32,7 @@ python -m pytest -q
 - **Open in GitHub Desktop:** [Open Repository in GitHub Desktop](x-github-client://openRepo/https://github.com/batoolareeza/jobtrap-trace)
 - **Launch Desktop UI (Windows):** Double-click `launch_desktop.bat` (or run `.venv\Scripts\python.exe -m streamlit run app.py`).
 - **Deploy Web App:** Connect `batoolareeza/jobtrap-trace` (`main`, `app.py`) on [Streamlit Community Cloud](https://share.streamlit.io/) — `packages.txt` and `requirements.txt` are already included.
+- **Train on Colab GPU (`BAAI/bge-m3` + DistilBERT):** [Open Colab Notebook](https://colab.research.google.com/github/batoolareeza/jobtrap-trace/blob/main/notebooks/colab_train_bge_m3.ipynb)
 
 ## Run
 
