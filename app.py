@@ -156,8 +156,21 @@ def _render_triage_result(rec: dict, data_dir: Path, existing_records: list[dict
 
 def _render_live_check_tab(data_dir: Path, beoe_csv: Path, existing_records: list[dict]) -> None:
     st.markdown('<div id="jt-triage"></div>', unsafe_allow_html=True)
-    st.subheader("Forensic Ad, Flyer & Public Link Workbench")
-    st.caption("Try a realistic preset, paste your own ad text, upload a flyer image, or fetch a public URL.")
+    st.markdown(
+        '<div class="jt-workbench-banner">'
+        '<div style="font-family:\'Cormorant Garamond\',Georgia,serif;font-size:1.55rem;font-weight:700;color:#350817">'
+        '✦ Forensic Ad, Flyer &amp; Public Link Workbench</div>'
+        '<div style="font-size:0.87rem;color:#463A3F;margin-top:3px">'
+        'Drop in a suspicious post, flyer screenshot, or public job URL to inspect red flags, '
+        'extract hidden selectors, and check BEOE OEP status.</div>'
+        '<div class="jt-charm-row">'
+        '<span class="jt-charm">&#128269; Urdu &middot; Roman Urdu &middot; English</span>'
+        '<span class="jt-charm">&#128247; Flyer OCR &amp; pHash</span>'
+        '<span class="jt-charm">&#128279; Selector Link Preview</span>'
+        '<span class="jt-charm">&#128737; SHA-256 Evidence Snapshot</span>'
+        '</div></div>',
+        unsafe_allow_html=True,
+    )
 
     mode = st.radio("Input type", ["Paste Ad Text", "Upload Flyer Image", "Fetch Public URL"], horizontal=True)
 

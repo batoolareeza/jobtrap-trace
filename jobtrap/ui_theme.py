@@ -198,6 +198,98 @@ h1, h2, h3, .jt-serif {
   background: linear-gradient(90deg, #7A1C3E, #C88A2E);
 }
 
+/* Whimsical pastel-gradient border & corner charms for the Check Ad / Upload / URL zone */
+.jt-workbench-banner {
+  position: relative;
+  border: 2px solid transparent;
+  border-radius: 24px;
+  padding: 18px 22px 16px 22px;
+  margin: 0.25rem 0 0.9rem 0;
+  background:
+    linear-gradient(135deg, rgba(255, 253, 249, 0.96), rgba(250, 243, 236, 0.96)) padding-box,
+    linear-gradient(120deg, #F4CFD3, #C88A2E, #CFE8F7, #D3CCF6, #DCF2CD) border-box;
+  box-shadow: 0 10px 26px rgba(90, 18, 43, 0.08);
+  overflow: hidden;
+}
+
+.jt-workbench-banner::before {
+  content: "✦";
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  font-size: 18px;
+  color: #C88A2E;
+  animation: jtFloat 3.4s ease-in-out infinite;
+}
+
+.jt-workbench-banner::after {
+  content: "✧";
+  position: absolute;
+  bottom: 10px;
+  right: 42px;
+  font-size: 15px;
+  color: #7A1C3E;
+  animation: jtFloat 4.2s ease-in-out infinite reverse;
+}
+
+@keyframes jtFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.75; }
+  50% { transform: translateY(-4px) rotate(15deg); opacity: 1; }
+}
+
+.jt-charm-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.jt-charm {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px dashed rgba(90, 18, 43, 0.25);
+  color: #4A0E24;
+}
+
+/* Whimsical gradient & dashed borders on paste box, URL box, and flyer uploader */
+[data-testid="stTextArea"] textarea,
+[data-testid="stTextInput"] input {
+  border-radius: 18px !important;
+  border: 2px solid transparent !important;
+  background:
+    linear-gradient(#FFFDF9, #FFFDF9) padding-box,
+    linear-gradient(125deg, #F4CFD3, #C88A2E, #CFE8F7, #D3CCF6) border-box !important;
+  box-shadow: 0 6px 18px rgba(90, 18, 43, 0.06) !important;
+  padding: 14px 16px !important;
+  transition: box-shadow 0.25s ease, transform 0.25s ease !important;
+}
+
+[data-testid="stTextArea"] textarea:focus,
+[data-testid="stTextInput"] input:focus {
+  box-shadow: 0 10px 26px rgba(200, 138, 46, 0.20), 0 0 0 3px rgba(244, 207, 211, 0.55) !important;
+}
+
+[data-testid="stFileUploader"] section {
+  border-radius: 22px !important;
+  border: 2px dashed rgba(90, 18, 43, 0.38) !important;
+  background: linear-gradient(135deg, #FFFDF9 0%, #FDF2F4 52%, #F3F8FC 100%) !important;
+  padding: 20px 18px !important;
+  box-shadow: 0 8px 22px rgba(90, 18, 43, 0.07) !important;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+[data-testid="stFileUploader"] section:hover {
+  transform: translateY(-2px);
+  border-color: #C88A2E !important;
+  box-shadow: 0 14px 30px rgba(200, 138, 46, 0.16) !important;
+}
+
 [data-testid="stMetric"] {
   background: #FFFFFF;
   border: 1px solid rgba(90, 18, 43, 0.10);
@@ -516,11 +608,7 @@ function tick() {
     }
   }
   if (mouse.x > 0) {
-    const grad = ctx.createRadialGradient(mouse.sx, mouse.sy, 2, mouse.sx, mouse.sy, 48);
-    grad.addColorStop(0, 'rgba(247, 208, 138, 0.35)');
-    grad.addColorStop(1, 'rgba(247, 208, 138, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(mouse.sx, mouse.sy, 48, 0, Math.PI * 2); ctx.fill();
+    // Soft sparkle dust only (no circle following the pointer)
   }
   for (let i = sparkles.length - 1; i >= 0; i--) {
     const s = sparkles[i];
@@ -571,10 +659,13 @@ SPARKLE_CURSOR_SCRIPT = """
     });
   }
 
-  if (doc.getElementById('jt-sparkle-canvas')) return;
+  const prev = doc.getElementById('jt-sparkle-canvas');
+  if (prev && prev.dataset.ver === 'v2') return;
+  if (prev) prev.remove();
 
   const canvas = doc.createElement('canvas');
   canvas.id = 'jt-sparkle-canvas';
+  canvas.dataset.ver = 'v2';
   Object.assign(canvas.style, {
     position: 'fixed', inset: '0', width: '100vw', height: '100vh',
     pointerEvents: 'none', zIndex: '999999'
@@ -590,17 +681,14 @@ SPARKLE_CURSOR_SCRIPT = """
   resize();
   (window.parent || window).addEventListener('resize', resize);
 
-  const mouse = {x: -200, y: -200, sx: -200, sy: -200, active: false};
   const trail = [];
   const colors = ['#7A1C3E', '#C88A2E', '#2B7A78', '#A663CC', '#D9534F'];
 
   doc.addEventListener('mousemove', (e) => {
-    mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
-    if (mouse.sx < 0) { mouse.sx = mouse.x; mouse.sy = mouse.y; }
     for (let i = 0; i < 2; i++) {
       trail.push({
-        x: mouse.x + (Math.random() - 0.5) * 8,
-        y: mouse.y + (Math.random() - 0.5) * 8,
+        x: e.clientX + (Math.random() - 0.5) * 10,
+        y: e.clientY + (Math.random() - 0.5) * 10,
         vx: (Math.random() - 0.5) * 1.1,
         vy: (Math.random() - 0.5) * 1.1 - 0.25,
         life: 1.0,
@@ -626,16 +714,8 @@ SPARKLE_CURSOR_SCRIPT = """
   }
 
   function frame() {
+    if (!doc.getElementById('jt-sparkle-canvas')) return;
     ctx.clearRect(0, 0, w, h);
-    if (mouse.active) {
-      mouse.sx += (mouse.x - mouse.sx) * 0.20;
-      mouse.sy += (mouse.y - mouse.sy) * 0.20;
-      ctx.strokeStyle = 'rgba(90, 18, 43, 0.30)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(mouse.sx, mouse.sy, 13, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = 'rgba(200, 138, 46, 0.55)';
-      ctx.beginPath(); ctx.arc(mouse.sx, mouse.sy, 3, 0, Math.PI * 2); ctx.fill();
-    }
     for (let i = trail.length - 1; i >= 0; i--) {
       const p = trail[i];
       p.x += p.vx; p.y += p.vy; p.life -= 0.032;

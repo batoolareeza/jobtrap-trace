@@ -32,7 +32,8 @@ def test_ui_theme_renders_jobtrap_cards_and_sparkle_cursor():
     cards = feature_cards_html()
     assert "jt-card" in cards and "BEOE Licence Check" in cards and "data-tab=" in cards
     assert "TRACE" in HERO_SHOWCASE_HTML and "Nature" not in HERO_SHOWCASE_HTML
-    assert "jt-sparkle-canvas" in SPARKLE_CURSOR_SCRIPT and "<style>" in CUSTOM_CSS
+    assert "jt-sparkle-canvas" in SPARKLE_CURSOR_SCRIPT and "ctx.arc(" not in SPARKLE_CURSOR_SCRIPT
+    assert "jt-workbench-banner" in CUSTOM_CSS
 
     gauge = render_risk_gauge_svg(75, "done_base_visa", 0.85)
     assert "HIGH RISK INDICATORS" in gauge and "done_base_visa" in gauge
