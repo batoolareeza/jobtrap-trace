@@ -17,6 +17,7 @@ from jobtrap.review import (
 
 from jobtrap.ui_theme import (
     CUSTOM_CSS,
+    EXPLODED_PIPELINE_HTML,
     HERO_SHOWCASE_HTML,
     SPARKLE_CURSOR_SCRIPT,
     feature_cards_html,
@@ -32,6 +33,8 @@ def test_ui_theme_renders_jobtrap_cards_and_sparkle_cursor():
     cards = feature_cards_html()
     assert "jt-card" in cards and "BEOE Licence Check" in cards and "data-tab=" in cards
     assert "TRACE" in HERO_SHOWCASE_HTML and "Nature" not in HERO_SHOWCASE_HTML
+    assert "baDivider" in HERO_SHOWCASE_HTML and "baBefore" in HERO_SHOWCASE_HTML
+    assert "Exploded Architecture" in EXPLODED_PIPELINE_HTML and "blob_guard.py" in EXPLODED_PIPELINE_HTML
     assert "jt-sparkle-canvas" in SPARKLE_CURSOR_SCRIPT and "ctx.arc(" not in SPARKLE_CURSOR_SCRIPT
     assert "jt-workbench-banner" in CUSTOM_CSS
 

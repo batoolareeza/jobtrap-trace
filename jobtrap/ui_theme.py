@@ -351,12 +351,12 @@ body {
 }
 .hero {
   position: relative;
-  height: 410px;
+  height: 540px;
   border-radius: 26px;
   background: radial-gradient(circle at 50% 25%, #751D3D 0%, #4A0E24 52%, #240612 100%);
   color: #FAF7F2;
   overflow: hidden;
-  padding: 24px 28px 18px 28px;
+  padding: 20px 26px 14px 26px;
   box-shadow: 0 18px 40px rgba(36, 6, 18, 0.24);
   display: flex;
   flex-direction: column;
@@ -371,99 +371,190 @@ body {
 }
 .topbar {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 11.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(250, 247, 242, 0.80);
+  color: rgba(250, 247, 242, 0.82);
 }
 .pill {
   background: rgba(250, 247, 242, 0.14);
   border: 1px solid rgba(250, 247, 242, 0.25);
-  padding: 5px 12px;
+  padding: 4px 12px;
   border-radius: 999px;
   backdrop-filter: blur(6px);
 }
 .center-copy {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   text-align: center;
-  margin-top: 2px;
 }
 .center-copy h1 {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 42px;
+  font-size: 38px;
   font-weight: 600;
   letter-spacing: 0.06em;
   margin: 0;
   color: #FAF7F2;
   text-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
-.center-copy p {
-  margin: 6px auto 0 auto;
-  max-width: 660px;
-  font-size: 13.5px;
-  color: rgba(250, 247, 242, 0.88);
+
+/* Interactive Before / After Comparison Slider */
+.ba-wrap {
+  position: relative;
+  z-index: 3;
+  width: min(860px, 100%);
+  height: 186px;
+  margin: 6px auto 4px auto;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(250, 247, 242, 0.24);
+  box-shadow: 0 14px 32px rgba(12, 2, 6, 0.42);
+  cursor: ew-resize;
+  user-select: none;
 }
+.ba-pane {
+  position: absolute;
+  inset: 0;
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 16px;
+  align-items: center;
+}
+.ba-after {
+  background: linear-gradient(135deg, #FFFDF9 0%, #F4EFE6 100%);
+  color: #1F171A;
+}
+.ba-before {
+  background: linear-gradient(135deg, #2D0916 0%, #19040C 100%);
+  color: #FAF7F2;
+  clip-path: inset(0 50% 0 0);
+}
+.ba-tag {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+.ba-before .ba-tag { background: rgba(244, 207, 211, 0.18); color: #F4CFD3; border: 1px solid rgba(244,207,211,0.35); }
+.ba-after .ba-tag { background: #DCF2CD; color: #1E4612; border: 1px solid #8CC070; }
+.ba-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 0 6px 0;
+}
+.ba-snippet {
+  font-size: 12px;
+  line-height: 1.45;
+  opacity: 0.92;
+  background: rgba(128, 128, 128, 0.10);
+  padding: 8px 11px;
+  border-radius: 12px;
+}
+.ba-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.ba-chip {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+.chip-bad { background: #F4CFD3; color: #5A122B; }
+.chip-ok { background: #CFE8F7; color: #114366; }
+.chip-gold { background: #F3EBC9; color: #614308; }
+.ba-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  background: #F7D08A;
+  box-shadow: 0 0 12px rgba(247, 208, 138, 0.85);
+  z-index: 6;
+  pointer-events: none;
+}
+.ba-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: #F7D08A;
+  color: #350817;
+  font-weight: 700;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
 .deck {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  gap: 14px;
-  padding: 8px 6px 6px 6px;
+  gap: 12px;
+  padding: 4px 6px 4px 6px;
 }
 .mini-card {
   position: relative;
-  width: 178px;
-  height: 178px;
-  border-radius: 20px;
-  padding: 16px 15px;
+  width: 168px;
+  height: 146px;
+  border-radius: 18px;
+  padding: 13px 13px;
   color: #1F171A;
-  box-shadow: 0 14px 28px rgba(15, 4, 8, 0.32);
+  box-shadow: 0 12px 24px rgba(15, 4, 8, 0.32);
   transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.34s ease;
   cursor: pointer;
   flex-shrink: 0;
 }
-.mini-card:nth-child(1) { background: #F4CFD3; transform: rotate(-6deg) translateY(10px); }
-.mini-card:nth-child(2) { background: #DCF2CD; transform: rotate(-2.5deg) translateY(2px); }
-.mini-card:nth-child(3) { background: #CFE8F7; transform: rotate(0deg) translateY(-4px); }
-.mini-card:nth-child(4) { background: #F3EBC9; transform: rotate(2.5deg) translateY(2px); }
-.mini-card:nth-child(5) { background: #D3CCF6; transform: rotate(6deg) translateY(10px); }
+.mini-card:nth-child(1) { background: #F4CFD3; transform: rotate(-5deg) translateY(8px); }
+.mini-card:nth-child(2) { background: #DCF2CD; transform: rotate(-2deg) translateY(2px); }
+.mini-card:nth-child(3) { background: #CFE8F7; transform: rotate(0deg) translateY(-3px); }
+.mini-card:nth-child(4) { background: #F3EBC9; transform: rotate(2deg) translateY(2px); }
+.mini-card:nth-child(5) { background: #D3CCF6; transform: rotate(5deg) translateY(8px); }
 .mini-card:hover {
-  transform: rotate(0deg) translateY(-14px) scale(1.10) !important;
-  box-shadow: 0 24px 44px rgba(0, 0, 0, 0.44);
+  transform: rotate(0deg) translateY(-12px) scale(1.08) !important;
+  box-shadow: 0 22px 40px rgba(0, 0, 0, 0.44);
   z-index: 10;
 }
 .badge {
   position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 26px;
-  height: 26px;
+  top: 10px;
+  right: 10px;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
   background: rgba(31, 23, 26, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 12px;
   transition: transform 0.25s ease;
 }
 .mini-card:hover .badge { transform: scale(1.18) rotate(12deg); }
 .mini-card h3 {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 21px;
+  font-size: 19px;
   font-weight: 700;
   line-height: 1.08;
-  margin: 14px 20px 8px 0;
+  margin: 10px 20px 6px 0;
 }
 .mini-card p {
-  font-size: 11.5px;
-  line-height: 1.35;
+  font-size: 11px;
+  line-height: 1.32;
   color: #3D3135;
   margin: 0;
 }
@@ -473,14 +564,72 @@ body {
 <div class="hero" id="hero">
   <canvas id="netCanvas"></canvas>
   <div class="topbar">
-    <span class="pill">Air University · NCSA</span>
-    <span>JobTrap Trace · Click Any Card To Jump</span>
+    <span class="pill">Air University &middot; NCSA</span>
+    <span>JobTrap Trace &middot; Drag Slider to Compare Before &amp; After</span>
     <span class="pill">Risk, Never Verdict</span>
   </div>
   <div class="center-copy">
     <h1>TRACE &middot; THE &middot; TRAP</h1>
-    <p>Follow the phone numbers, wallets, flyers, and BEOE licences behind fake overseas-job operations — click any card below to launch that tool.</p>
   </div>
+
+  <div class="ba-wrap" id="baWrap" title="Drag or move cursor left and right">
+    <div class="ba-pane ba-after">
+      <div>
+        <span class="ba-tag">After &middot; JobTrap Trace Output</span>
+        <div class="ba-title">Linked Clues &amp; Clean Operation</div>
+        <div class="ba-snippet">
+          Normalized: <strong>+923035024577</strong> &middot; Scheme: <strong>done_base_visa (77%)</strong><br>
+          Blob Guard: <strong>69.7% &rarr; 6.5%</strong> largest share &middot; Precision <strong>1.00</strong>
+        </div>
+        <div class="ba-chips">
+          <span class="ba-chip chip-bad">Risk 85 / 100</span>
+          <span class="ba-chip chip-ok">BEOE Checked</span>
+          <span class="ba-chip chip-gold">STIX 2.1 Ready</span>
+        </div>
+      </div>
+      <svg viewBox="0 0 230 130" width="100%" height="130">
+        <line x1="45" y1="35" x2="115" y2="35" stroke="#5A122B" stroke-width="2"/>
+        <line x1="45" y1="95" x2="115" y2="35" stroke="#5A122B" stroke-width="2"/>
+        <line x1="185" y1="95" x2="125" y2="95" stroke="#2B7A78" stroke-width="2"/>
+        <line x1="115" y1="35" x2="125" y2="95" stroke="#D9534F" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <circle cx="45" cy="35" r="10" fill="#5A122B"/><circle cx="45" cy="95" r="10" fill="#5A122B"/>
+        <circle cx="115" cy="35" r="12" fill="#C88A2E"/>
+        <circle cx="185" cy="95" r="10" fill="#2B7A78"/><circle cx="125" cy="95" r="11" fill="#311F6E"/>
+        <text x="115" y="18" font-size="9" text-anchor="middle" fill="#350817" font-weight="600">OP-001 (Isolated)</text>
+        <text x="155" y="122" font-size="9" text-anchor="middle" fill="#2B7A78" font-weight="600">OP-002 (Separated)</text>
+      </svg>
+    </div>
+
+    <div class="ba-pane ba-before" id="baBefore">
+      <div>
+        <span class="ba-tag">Before &middot; Raw Unlinked Ads</span>
+        <div class="ba-title">Obfuscated Flyers &amp; Giant Blob</div>
+        <div class="ba-snippet">
+          &ldquo;URGENTTT Dubai! Done base visaaa, no interview. Whatsapp: O3O3 / 5O2 / 45 / 77&rdquo;<br>
+          Aggregator phones &amp; stock flyers merge unrelated ads into one <strong>69.7% hairball</strong>.
+        </div>
+        <div class="ba-chips">
+          <span class="ba-chip chip-bad">No OCR / Masking</span>
+          <span class="ba-chip chip-gold">Unverified Licence</span>
+        </div>
+      </div>
+      <svg viewBox="0 0 230 130" width="100%" height="130">
+        <g stroke="rgba(244,207,211,0.38)" stroke-width="1.2">
+          <line x1="40" y1="30" x2="115" y2="65"/><line x1="70" y1="105" x2="115" y2="65"/>
+          <line x1="185" y1="30" x2="115" y2="65"/><line x1="190" y1="105" x2="115" y2="65"/>
+          <line x1="40" y1="30" x2="185" y2="30"/><line x1="70" y1="105" x2="190" y2="105"/>
+          <line x1="40" y1="30" x2="70" y2="105"/><line x1="185" y1="30" x2="190" y2="105"/>
+        </g>
+        <circle cx="115" cy="65" r="15" fill="#D9534F"/>
+        <circle cx="40" cy="30" r="8" fill="#F4CFD3"/><circle cx="70" cy="105" r="8" fill="#F4CFD3"/>
+        <circle cx="185" cy="30" r="8" fill="#F4CFD3"/><circle cx="190" cy="105" r="8" fill="#F4CFD3"/>
+        <text x="115" y="122" font-size="9" text-anchor="middle" fill="#F4CFD3" font-weight="600">Giant Blob (69.7% Tangled)</text>
+      </svg>
+    </div>
+
+    <div class="ba-divider" id="baDivider"><div class="ba-handle">&#8596;</div></div>
+  </div>
+
   <div class="deck">
     <div class="mini-card" data-tab="0" data-mode="Fetch Public URL" data-anchor="jt-triage"><div class="badge">&#8599;</div><h3>Live Link &amp; Ad Triage</h3><p>Check suspicious links, WhatsApp posts, or Urdu/Roman Urdu listings.</p></div>
     <div class="mini-card" data-tab="0" data-mode="Upload Flyer Image" data-anchor="jt-triage"><div class="badge">&#8599;</div><h3>Flyer OCR &amp; pHash</h3><p>Read numbers printed on flyer images and catch recycled templates.</p></div>
@@ -500,6 +649,28 @@ function resize() {
 }
 resize();
 window.addEventListener('resize', resize);
+
+// Before/After draggable slider logic
+const baWrap = document.getElementById('baWrap');
+const baBefore = document.getElementById('baBefore');
+const baDivider = document.getElementById('baDivider');
+let dragging = false;
+function setSplit(pct) {
+  const clamped = Math.max(5, Math.min(95, pct));
+  baBefore.style.clipPath = `inset(0 ${100 - clamped}% 0 0)`;
+  baDivider.style.left = clamped + '%';
+}
+baWrap.addEventListener('mousedown', (e) => { dragging = true; updateFromEvent(e); });
+window.addEventListener('mouseup', () => { dragging = false; });
+baWrap.addEventListener('mousemove', (e) => { if (dragging || e.buttons === 1) updateFromEvent(e); });
+baWrap.addEventListener('touchmove', (e) => {
+  if (e.touches[0]) updateFromClientX(e.touches[0].clientX);
+}, {passive: true});
+function updateFromEvent(e) { updateFromClientX(e.clientX); }
+function updateFromClientX(cx) {
+  const r = baWrap.getBoundingClientRect();
+  setSplit(((cx - r.left) / Math.max(1, r.width)) * 100);
+}
 
 function jumpToTarget(tabIdx, modeLabel, anchorId) {
   let doc;
@@ -536,7 +707,7 @@ document.querySelectorAll('.mini-card').forEach((card) => {
 });
 
 const nodes = Array.from({length: 28}, () => ({
-  x: Math.random() * 1000, y: Math.random() * 400,
+  x: Math.random() * 1000, y: Math.random() * 540,
   vx: (Math.random() - 0.5) * 0.45, vy: (Math.random() - 0.5) * 0.45,
   r: 1.6 + Math.random() * 2.2
 }));
@@ -606,9 +777,6 @@ function tick() {
         ctx.beginPath(); ctx.moveTo(nodes[i].x, nodes[i].y); ctx.lineTo(nodes[j].x, nodes[j].y); ctx.stroke();
       }
     }
-  }
-  if (mouse.x > 0) {
-    // Soft sparkle dust only (no circle following the pointer)
   }
   for (let i = sparkles.length - 1; i >= 0; i--) {
     const s = sparkles[i];
@@ -727,6 +895,210 @@ SPARKLE_CURSOR_SCRIPT = """
   frame();
 })();
 </script>
+"""
+
+
+EXPLODED_PIPELINE_HTML = """<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap');
+* { box-sizing: border-box; }
+body { margin: 0; background: transparent; font-family: 'Inter', system-ui, sans-serif; overflow: hidden; }
+.stage {
+  position: relative;
+  height: 410px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #FFFDF9 0%, #F5EEE5 100%);
+  border: 2px solid transparent;
+  background-image:
+    linear-gradient(135deg, #FFFDF9 0%, #F5EEE5 100%),
+    linear-gradient(120deg, #F4CFD3, #C88A2E, #CFE8F7, #D3CCF6);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  padding: 18px 24px;
+  box-shadow: 0 12px 28px rgba(53, 8, 23, 0.08);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.head h2 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 26px;
+  margin: 0;
+  color: #350817;
+}
+.phase-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #5A122B;
+  color: #FAF7F2;
+  transition: background 0.3s ease;
+}
+.canvas-area {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 6px 0;
+}
+.layer {
+  position: absolute;
+  width: 290px;
+  height: 46px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1F171A;
+  box-shadow: 0 10px 22px rgba(53, 8, 23, 0.14);
+  border: 1px solid rgba(31, 23, 26, 0.12);
+  transition: transform 0.12s linear, box-shadow 0.2s ease;
+}
+.layer code {
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.65);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.callout {
+  position: absolute;
+  width: 230px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #463A3F;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px dashed rgba(90, 18, 43, 0.32);
+  border-radius: 12px;
+  padding: 6px 10px;
+  pointer-events: none;
+  transition: opacity 0.15s linear, transform 0.15s linear;
+}
+.callout strong { color: #5A122B; }
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #463A3F;
+}
+input[type=range] {
+  flex: 1;
+  accent-color: #5A122B;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="head">
+    <h2>Exploded Architecture &mdash; Scroll to Break Apart &amp; Reassemble</h2>
+    <span class="phase-pill" id="phasePill">Assembled Stack (0%)</span>
+  </div>
+  <div class="canvas-area" id="area"></div>
+  <div class="controls">
+    <span>Assembled</span>
+    <input type="range" id="scrub" min="0" max="100" value="0">
+    <span>Exploded</span>
+    <span>Sealed Case</span>
+  </div>
+</div>
+<script>
+const layers = [
+  { name: '1. Collector & SHA-256', mod: 'snapshot.py', bg: '#F4CFD3', side: 'left', desc: 'Hashes raw ad text or flyer bytes before any parsing.' },
+  { name: '2. OCR & Selector Extract', mod: 'ocr.py + extractors.py', bg: '#DCF2CD', side: 'right', desc: 'Reads Urdu/English flyers & pulls phones, wallets, IBANs.' },
+  { name: '3. Red-Flag & Scheme Engine', mod: 'rules.py + schemes.py', bg: '#CFE8F7', side: 'left', desc: 'Scores 10 deception cues & classifies done-base / dunki.' },
+  { name: '4. BEOE OEP Registry', mod: 'beoe.py', bg: '#F3EBC9', side: 'right', desc: 'Verifies claimed licence numbers & promoter names.' },
+  { name: '5. Graph & Giant-Blob Guard', mod: 'graph.py + blob_guard.py', bg: '#D3CCF6', side: 'left', desc: 'Clusters operations & cuts aggregator/stock-flyer bridges.' },
+  { name: '6. Human Audit & STIX 2.1', mod: 'review.py + case_file.py', bg: '#F5D9CD', side: 'right', desc: 'Blurred review, human sign-off & HTML / JSON / STIX bundle.' },
+];
+
+const area = document.getElementById('area');
+const scrub = document.getElementById('scrub');
+const phasePill = document.getElementById('phasePill');
+
+const layerEls = layers.map((l, idx) => {
+  const el = document.createElement('div');
+  el.className = 'layer';
+  el.style.background = l.bg;
+  el.style.zIndex = 20 - idx;
+  el.innerHTML = `<span>${l.name}</span><code>${l.mod}</code>`;
+  area.appendChild(el);
+
+  const note = document.createElement('div');
+  note.className = 'callout';
+  note.innerHTML = `<strong>${l.mod}</strong><br>${l.desc}`;
+  area.appendChild(note);
+  return { el, note, l, idx };
+});
+
+function renderProgress(pct) {
+  const explode = pct <= 50 ? (pct / 50) : (1 - (pct - 50) / 50);
+  if (pct < 15) {
+    phasePill.textContent = 'Assembled Engine · Scroll Down to Explode';
+    phasePill.style.background = '#5A122B';
+  } else if (pct <= 78) {
+    phasePill.textContent = `Exploded Components (${Math.round(explode * 100)}% Apart)`;
+    phasePill.style.background = '#C88A2E';
+  } else {
+    phasePill.textContent = 'Reassembled · Sealed Case File Ready';
+    phasePill.style.background = '#1E4612';
+  }
+
+  const centerOffset = (layers.length - 1) / 2;
+  layerEls.forEach(({ el, note, l, idx }) => {
+    const rel = idx - centerOffset;
+    const spreadY = rel * (7 + explode * 39);
+    const shiftX = explode * (l.side === 'left' ? -72 : 72);
+    const rot = explode * (l.side === 'left' ? -2.2 : 2.2);
+    el.style.transform = `translate(${shiftX}px, ${spreadY}px) rotate(${rot}deg) scale(${1 - (1 - explode) * idx * 0.012})`;
+
+    const noteX = l.side === 'left' ? -295 : 295;
+    note.style.opacity = Math.max(0, (explode - 0.18) / 0.82).toFixed(2);
+    note.style.transform = `translate(${noteX}px, ${spreadY}px)`;
+  });
+}
+
+scrub.addEventListener('input', () => renderProgress(parseFloat(scrub.value)));
+
+function bindParentScroll() {
+  let win = window, doc = document;
+  try { win = window.parent; doc = window.parent.document; } catch (e) {}
+  const scrollTarget = doc.querySelector('[data-testid="stAppViewContainer"]') || doc.documentElement;
+  const onScroll = () => {
+    const iframeEl = window.frameElement;
+    if (!iframeEl) return;
+    const rect = iframeEl.getBoundingClientRect();
+    const vh = win.innerHeight || 800;
+    const raw = ((vh * 0.82 - rect.top) / (vh * 0.95)) * 100;
+    const clamped = Math.max(0, Math.min(100, raw));
+    scrub.value = String(Math.round(clamped));
+    renderProgress(clamped);
+  };
+  scrollTarget.addEventListener('scroll', onScroll, {passive: true});
+  win.addEventListener('scroll', onScroll, {passive: true});
+  onScroll();
+}
+
+renderProgress(0);
+bindParentScroll();
+</script>
+</body>
+</html>
 """
 
 

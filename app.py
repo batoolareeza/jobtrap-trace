@@ -28,6 +28,7 @@ from jobtrap.rules import score_record
 from jobtrap.schemes import classify_record
 from jobtrap.ui_theme import (
     CUSTOM_CSS,
+    EXPLODED_PIPELINE_HTML,
     HERO_SHOWCASE_HTML,
     SPARKLE_CURSOR_SCRIPT,
     feature_cards_html,
@@ -321,8 +322,9 @@ def main() -> None:
     st.set_page_config(page_title="JobTrap Trace — Scam Triage & Operation Review", layout="wide")
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
     components.html(SPARKLE_CURSOR_SCRIPT, height=0)
-    components.html(HERO_SHOWCASE_HTML, height=420)
+    components.html(HERO_SHOWCASE_HTML, height=552)
     st.markdown(feature_cards_html(), unsafe_allow_html=True)
+    components.html(EXPLODED_PIPELINE_HTML, height=422)
 
     with st.sidebar:
         available_dirs = [str(p) for p in [Path("data/real"), Path("data/work")] if (p / "records.jsonl").exists()]
