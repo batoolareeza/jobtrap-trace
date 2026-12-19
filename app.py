@@ -3,11 +3,20 @@
 Run locally with:
     streamlit run app.py
 """
+import importlib
 import json
 from pathlib import Path
 
 import streamlit as st
 import streamlit.components.v1 as components
+
+import jobtrap.review as _review_mod
+import jobtrap.rules as _rules_mod
+import jobtrap.ui_theme as _ui_theme_mod
+
+importlib.reload(_rules_mod)
+importlib.reload(_review_mod)
+importlib.reload(_ui_theme_mod)
 
 from jobtrap.blob_guard import apply_blob_guard
 from jobtrap.case_file import build_case_data, export_case_html, export_case_json, export_case_stix
@@ -373,4 +382,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        st.error("The application hit a temporary processing issue. Please refresh the page and try again.")
