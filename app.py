@@ -22,6 +22,7 @@ from jobtrap.review import (
     html_to_text,
     latest_reviews,
     load_audit_log,
+    public_summary_rows,
     render_image_bytes,
 )
 from jobtrap.rules import score_record
@@ -212,7 +213,13 @@ def _render_live_check_tab(data_dir: Path, beoe_csv: Path, existing_records: lis
         _render_triage_result(st.session_state["last_triage"], data_dir, existing_records)
 
 
-def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str, records: list[dict]) -> None:
+def _render_operations_tab(
+    data_dir: Path,
+    threshold: float,
+    reviewer: str,
+    records: list[dict],
+    investigator_mode: bool = False,
+) -> None:
     st.markdown('<div id="jt-operations"></div>', unsafe_allow_html=True)
     if not records:
         st.warning(f"No records found in `{data_dir / 'records.jsonl'}`. Analyze an ad in Tab 1 or run `scripts/ingest.py`.")
@@ -230,8 +237,8 @@ def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str, reco
     ads_by_id = {r["ad_id"]: r for r in records}
 
     audit_path = data_dir / "audit_log.jsonl"
-    audit_entries = load_audit_log(audit_path)
-    reviews = latest_reviews(audit_entries)
+    audit_entries = load_audit_log(audit_path) if investigator_mode else []
+    reviews = latest_reviews(audit_entries) if investigator_mode else {}
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Total Ads", rep["total_ads"])
@@ -240,7 +247,11 @@ def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str, reco
     c4.metric("Largest Blob After", f"{rep['largest_share_after']:.1%}")
 
     st.subheader("Candidate Operations Summary")
-    summary_rows = build_summary_rows(components_list, ads_by_id, reviews)
+    summary_rows = (
+        build_summary_rows(components_list, ads_by_id, reviews)
+        if investigator_mode
+        else public_summary_rows(components_list, ads_by_id)
+    )
     st.dataframe(summary_rows, use_container_width=True)
 
     group_ids = [c["group_id"] for c in components_list]
@@ -248,7 +259,10 @@ def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str, reco
     group = next(c for c in components_list if c["group_id"] == selected_gid)
     rev = reviews.get(selected_gid, {"status": "unreviewed", "reviewer": None, "time": None})
 
-    st.subheader(f"Interactive Selector Graph — {selected_gid} ({rev['status']})")
+    heading = f"Interactive Selector Graph — {selected_gid}"
+    if investigator_mode:
+        heading += f" ({rev['status']})"
+    st.subheader(heading)
     ad_node_set = {f"ad:{aid}" for aid in group["ad_ids"]}
     cut_for_group = [
         e for e in guarded["graph"]["edges"]
@@ -268,24 +282,28 @@ def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str, reco
         )
     with col_b:
         st.markdown('<div id="jt-case-export"></div>', unsafe_allow_html=True)
-        note = st.text_input("Review note", key=f"note_{selected_gid}")
-        b1, b2 = st.columns(2)
-        if b1.button("Confirm Operation", type="primary"):
-            if not reviewer.strip():
-                st.error("Enter your Reviewer name in the sidebar first.")
-            else:
-                append_audit_entry(audit_path, selected_gid, reviewer, "confirm", note)
-                st.rerun()
-        if b2.button("Reject / False Alarm"):
-            if not reviewer.strip():
-                st.error("Enter your Reviewer name in the sidebar first.")
-            else:
-                append_audit_entry(audit_path, selected_gid, reviewer, "reject", note)
-                st.rerun()
+        if investigator_mode:
+            note = st.text_input("Review note", key=f"note_{selected_gid}")
+            b1, b2 = st.columns(2)
+            if b1.button("Confirm Operation", type="primary"):
+                if not reviewer.strip():
+                    st.error("Enter your Reviewer name in the sidebar first.")
+                else:
+                    append_audit_entry(audit_path, selected_gid, reviewer, "confirm", note)
+                    st.rerun()
+            if b2.button("Reject / False Alarm"):
+                if not reviewer.strip():
+                    st.error("Enter your Reviewer name in the sidebar first.")
+                else:
+                    append_audit_entry(audit_path, selected_gid, reviewer, "reject", note)
+                    st.rerun()
 
-        case_data = build_case_data(group, ads_by_id, review=rev, audit_log=[
-            e for e in audit_entries if e["group_id"] == selected_gid
-        ])
+        case_data = build_case_data(
+            group,
+            ads_by_id,
+            review=rev if investigator_mode else None,
+            audit_log=[e for e in audit_entries if e["group_id"] == selected_gid] if investigator_mode else [],
+        )
         st.download_button("Download Case JSON", export_case_json(case_data), file_name=f"{selected_gid}.json")
         st.download_button("Download Case HTML", export_case_html(case_data), file_name=f"{selected_gid}.html")
         st.download_button("Download STIX 2.1", export_case_stix(case_data), file_name=f"{selected_gid}.stix.json")
@@ -308,8 +326,9 @@ def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str, reco
                         caption=f"{ad.get('original_file')} ({'blurred' if not unblur_all else 'unblurred'})",
                     )
 
-    st.subheader("Human Audit Log")
-    st.dataframe(list(reversed(audit_entries)), use_container_width=True)
+    if investigator_mode:
+        st.subheader("Human Audit Log")
+        st.dataframe(list(reversed(audit_entries)), use_container_width=True)
 
 
 def main() -> None:
@@ -325,14 +344,15 @@ def main() -> None:
         data_dir = Path(st.text_input("Dataset directory", value=default_dir))
         beoe_csv = Path(st.text_input("BEOE OEP CSV", value=str(DEFAULT_BEOE_CSV)))
         threshold = st.slider("Giant-blob guard threshold", min_value=0.1, max_value=0.95, value=0.70, step=0.05)
-        reviewer = st.text_input("Reviewer name", value="")
+        investigator_mode = st.checkbox("Investigator mode (review & audit log)", value=False)
+        reviewer = st.text_input("Reviewer name", value="") if investigator_mode else ""
 
     records = _load_records(data_dir)
     tab_check, tab_ops = st.tabs(["1. Check Ad / Flyer / URL", "2. Linked Operations & Case Files"])
     with tab_check:
         _render_live_check_tab(data_dir, beoe_csv, records)
     with tab_ops:
-        _render_operations_tab(data_dir, threshold, reviewer, records)
+        _render_operations_tab(data_dir, threshold, reviewer, records, investigator_mode=investigator_mode)
 
 
 if __name__ == "__main__":

@@ -206,3 +206,20 @@ def build_summary_rows(
             "reviewed_at": rev.get("time") or "",
         })
     return rows
+
+
+def public_summary_rows(
+    components: list[dict[str, Any]],
+    ads_by_id: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Summary table rows for public viewers without audit or unverified review tags."""
+    return [
+        {
+            "group_id": row["group_id"],
+            "ads": row["ads"],
+            "max_risk": row["max_risk"],
+            "schemes": row["schemes"],
+            "selectors": row["selectors"],
+        }
+        for row in build_summary_rows(components, ads_by_id, {})
+    ]

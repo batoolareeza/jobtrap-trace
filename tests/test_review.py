@@ -11,6 +11,7 @@ from jobtrap.review import (
     html_to_text,
     latest_reviews,
     load_audit_log,
+    public_summary_rows,
     render_image_bytes,
 )
 
@@ -92,6 +93,12 @@ def test_audit_log_requires_reviewer_and_tracks_latest_decision(tmp_path):
         rev,
     )
     assert rows[0]["review_status"] == "confirmed" and rows[0]["max_risk"] == 80
+
+    pub = public_summary_rows(
+        [{"group_id": "OP-001", "ad_ids": ["a1"], "selectors": ["phone:+923991234567"], "size": 1}],
+        {"a1": {"risk": {"score": 80}, "scheme": {"type": "done_base_visa"}}},
+    )
+    assert "review_status" not in pub[0] and "reviewer" not in pub[0] and pub[0]["max_risk"] == 80
 
 
 def test_render_image_bytes_blurs_by_default(tmp_path):
