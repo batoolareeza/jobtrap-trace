@@ -26,10 +26,39 @@ from jobtrap.review import (
 )
 from jobtrap.rules import score_record
 from jobtrap.schemes import classify_record
-from jobtrap.ui_theme import CUSTOM_CSS, HERO_SHOWCASE_HTML, SPARKLE_CURSOR_SCRIPT, feature_cards_html
+from jobtrap.ui_theme import (
+    CUSTOM_CSS,
+    HERO_SHOWCASE_HTML,
+    SPARKLE_CURSOR_SCRIPT,
+    feature_cards_html,
+    render_clue_pills_html,
+    render_highlighted_text_html,
+    render_operation_graph_html,
+    render_risk_gauge_svg,
+    render_signal_bars_html,
+)
 
 DEFAULT_DATA_DIR = Path("data/work")
 DEFAULT_BEOE_CSV = Path("data/beoe_oep_sample.csv")
+
+PRESETS = {
+    "Done Base Visa (EN)": (
+        "URGENT HIRING for Dubai! Driver needed. Salary AED 2500. No interview, no IELTS, "
+        "no experience needed. Done base visa guaranteed, pay after visa. WhatsApp: 0399-1234567"
+    ),
+    "Dunki / Hundi (Urdu)": (
+        "اٹلی جانے کا سفر، گیم گارنٹی، ادائیگی پہنچنے کے بعد ہنڈی سے۔ واٹس ایپ: 0399-6330434 جاز کیش 0399 954 8620"
+    ),
+    "OLX Typing Scam (Obfuscated)": (
+        "Online Typing & Data Entry part time job! No experience needed, daily income 3500. "
+        "Pay via EasyPaisa / JazzCash. Whatsapp : O3O3 / 5O2 / 45 / 77"
+    ),
+    "Licensed OEP (Low Risk)": (
+        "Sample Orion Overseas Employment Promoters (Licence No. 1001), Rawalpindi office. "
+        "Vacancies: 10 welders for Qatar. Requirements: 3 years experience, valid passport, "
+        "trade test and interview. Service charges as per Emigration Rules. Apply hr@orion.com.pk or 051-5551234."
+    ),
+}
 
 
 def _load_records(data_dir: Path) -> list[dict]:
@@ -57,54 +86,95 @@ def _manifest_paths(data_dir: Path) -> dict[str, Path]:
     return mapping
 
 
-def _render_triage_result(rec: dict, data_dir: Path) -> None:
+def _find_graph_matches(rec: dict, existing_records: list[dict]) -> list[dict]:
+    """Find existing ads in the dataset sharing any selector or close pHash with ``rec``."""
+    target_sels = set((rec.get("extracted") or {}).get("selectors", []))
+    if not target_sels:
+        return []
+    matches = []
+    for r in existing_records:
+        if r.get("ad_id") == rec.get("ad_id"):
+            continue
+        shared = sorted(target_sels & set((r.get("extracted") or {}).get("selectors", [])))
+        if shared:
+            matches.append({
+                "ad_id": r["ad_id"],
+                "platform": r.get("platform"),
+                "risk": (r.get("risk") or {}).get("score", 0),
+                "shared_selectors": shared,
+            })
+    return matches
+
+
+def _render_triage_result(rec: dict, data_dir: Path, existing_records: list[dict]) -> None:
     score = rec["risk"]["score"]
     scheme = rec["scheme"]
     beoe = rec.get("beoe") or {}
+    sels = rec["extracted"]["selectors"]
 
-    c1, c2, c3 = st.columns(3)
-    label = "HIGH RISK" if score >= 50 else ("MEDIUM RISK" if score >= 30 else "LOW RISK")
-    c1.metric("Risk Score (0-100)", f"{score} ({label})")
-    c2.metric("Possible Scheme", f"{scheme['type']} ({scheme['confidence']:.0%})")
-    c3.metric("BEOE Licence Check", beoe.get("status", "not checked"))
+    st.markdown(
+        '<div class="jt-pipeline-strip">'
+        f'<span class="jt-step-pill done">1. SHA-256: {rec["sha256"][:10]}…</span>'
+        f'<span class="jt-step-pill done">2. Selectors: {len(sels)}</span>'
+        f'<span class="jt-step-pill {"warn" if score >= 50 else "done"}">3. Risk Score: {score}/100</span>'
+        f'<span class="jt-step-pill {"warn" if beoe.get("status") not in ("licensed_active", None) else "done"}">4. BEOE: {beoe.get("status", "none")}</span>'
+        f'<span class="jt-step-pill done">5. Scheme: {scheme["type"]}</span>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
     for w in rec.get("warnings", []):
         st.warning(w)
 
-    col_l, col_r = st.columns(2)
-    with col_l:
-        st.write("**Red-Flag Signals**")
-        if rec["risk"]["flags"]:
-            st.dataframe(rec["risk"]["flags"], use_container_width=True)
-        else:
-            st.success("No red-flag patterns matched.")
-    with col_r:
-        st.write("**Extracted Selectors (Link Clues)**")
-        sels = rec["extracted"]["selectors"]
-        st.write(sels if sels else "No phone, wallet, IBAN, email, or URL found.")
+    col_gauge, col_bars = st.columns([1, 2])
+    with col_gauge:
+        st.markdown(render_risk_gauge_svg(score, scheme["type"], scheme["confidence"]), unsafe_allow_html=True)
+    with col_bars:
+        st.write("**Red-Flag Signal Breakdown**")
+        st.markdown(render_signal_bars_html(rec["risk"]["flags"]), unsafe_allow_html=True)
+
+    col_text, col_clues = st.columns([1.3, 1])
+    with col_text:
+        st.write("**Highlighted Ad Text Inspector**")
+        st.markdown(render_highlighted_text_html(rec.get("text", ""), rec["risk"]["flags"]), unsafe_allow_html=True)
+    with col_clues:
+        st.write("**Extracted Link Clues**")
+        st.markdown(render_clue_pills_html(sels), unsafe_allow_html=True)
         if beoe.get("licence_claims") or beoe.get("named_oeps"):
-            st.write("**BEOE Details (signal only):**", beoe)
+            st.write("**BEOE Licence Signal:**", beoe)
+        matches = _find_graph_matches(rec, existing_records)
+        if matches:
+            st.warning(f"Linked to **{len(matches)}** existing ad(s) in `{data_dir}` via shared selectors!")
+            st.dataframe(matches[:5], use_container_width=True)
+        else:
+            st.caption("No existing ads in the dataset share these selectors yet.")
 
     if st.button("Save Ad to Operation Graph", type="primary"):
         append_record_jsonl(data_dir / "records.jsonl", rec)
-        st.success(f"Saved ad `{rec['ad_id']}` to `{data_dir / 'records.jsonl'}`. Switch to the Operation Graph tab to see linked groups.")
+        st.success(f"Saved ad `{rec['ad_id']}` to `{data_dir / 'records.jsonl'}`. Open Tab 2 to inspect the updated graph.")
 
 
-def _render_live_check_tab(data_dir: Path, beoe_csv: Path) -> None:
-    st.subheader("Check a Job Ad, Flyer Image, or Public Link")
-    st.caption(
-        "Paste any suspicious job post text, upload a flyer screenshot, or fetch a public URL "
-        "(respecting robots.txt). Results show **risk indicators**, never legal guilt."
-    )
+def _render_live_check_tab(data_dir: Path, beoe_csv: Path, existing_records: list[dict]) -> None:
+    st.markdown('<div id="jt-triage"></div>', unsafe_allow_html=True)
+    st.subheader("Forensic Ad, Flyer & Public Link Workbench")
+    st.caption("Try a realistic preset, paste your own ad text, upload a flyer image, or fetch a public URL.")
 
     mode = st.radio("Input type", ["Paste Ad Text", "Upload Flyer Image", "Fetch Public URL"], horizontal=True)
 
     if mode == "Paste Ad Text":
-        sample = (
-            "URGENT HIRING Dubai! Driver needed, salary AED 2500. No interview, no IELTS. "
-            "Done base visa guaranteed, pay after visa. WhatsApp: 0399-1234567"
+        preset_cols = st.columns(len(PRESETS))
+        if "ad_text_input" not in st.session_state:
+            st.session_state["ad_text_input"] = PRESETS["Done Base Visa (EN)"]
+        for col, (label, sample_txt) in zip(preset_cols, PRESETS.items()):
+            if col.button(label, use_container_width=True):
+                st.session_state["ad_text_input"] = sample_txt
+                st.session_state["last_triage"] = analyze_ad_text(sample_txt, beoe_csv=beoe_csv)
+
+        ad_text = st.text_area(
+            "Job ad / post text (English, Roman Urdu, or Urdu)",
+            key="ad_text_input",
+            height=135,
         )
-        ad_text = st.text_area("Job ad / post text (English, Roman Urdu, or Urdu)", value=sample, height=150)
         if st.button("Analyze Text", type="primary"):
             st.session_state["last_triage"] = analyze_ad_text(ad_text, beoe_csv=beoe_csv)
 
@@ -116,7 +186,7 @@ def _render_live_check_tab(data_dir: Path, beoe_csv: Path) -> None:
             )
 
     else:
-        url = st.text_input("Public job listing URL (https://...)")
+        url = st.text_input("Public job listing URL (https://...)", placeholder="https://www.olx.com.pk/item/...")
         if st.button("Fetch & Analyze URL", type="primary") and url.strip():
             try:
                 collector = WebPageCollector(data_dir)
@@ -131,11 +201,11 @@ def _render_live_check_tab(data_dir: Path, beoe_csv: Path) -> None:
 
     if "last_triage" in st.session_state:
         st.divider()
-        _render_triage_result(st.session_state["last_triage"], data_dir)
+        _render_triage_result(st.session_state["last_triage"], data_dir, existing_records)
 
 
-def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str) -> None:
-    records = _load_records(data_dir)
+def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str, records: list[dict]) -> None:
+    st.markdown('<div id="jt-operations"></div>', unsafe_allow_html=True)
     if not records:
         st.warning(f"No records found in `{data_dir / 'records.jsonl'}`. Analyze an ad in Tab 1 or run `scripts/ingest.py`.")
         return
@@ -148,7 +218,7 @@ def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str) -> N
     graph = build_graph(records)
     guarded = apply_blob_guard(graph, threshold=threshold)
     rep = guarded["report"]
-    components = guarded["components"]
+    components_list = guarded["components"]
     ads_by_id = {r["ad_id"]: r for r in records}
 
     audit_path = data_dir / "audit_log.jsonl"
@@ -162,18 +232,26 @@ def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str) -> N
     c4.metric("Largest Blob After", f"{rep['largest_share_after']:.1%}")
 
     st.subheader("Candidate Operations Summary")
-    summary_rows = build_summary_rows(components, ads_by_id, reviews)
+    summary_rows = build_summary_rows(components_list, ads_by_id, reviews)
     st.dataframe(summary_rows, use_container_width=True)
 
-    group_ids = [c["group_id"] for c in components]
+    group_ids = [c["group_id"] for c in components_list]
     selected_gid = st.selectbox("Inspect operation group", group_ids)
-    group = next(c for c in components if c["group_id"] == selected_gid)
+    group = next(c for c in components_list if c["group_id"] == selected_gid)
     rev = reviews.get(selected_gid, {"status": "unreviewed", "reviewer": None, "time": None})
 
-    st.subheader(f"Group Detail: {selected_gid} ({rev['status']})")
+    st.subheader(f"Interactive Selector Graph — {selected_gid} ({rev['status']})")
+    ad_node_set = {f"ad:{aid}" for aid in group["ad_ids"]}
+    cut_for_group = [
+        e for e in guarded["graph"]["edges"]
+        if not e.get("active", True) and e["ad_node"] in ad_node_set
+    ]
+    components.html(render_operation_graph_html(group, cut_edges=cut_for_group), height=325)
+
     col_a, col_b = st.columns([2, 1])
     with col_a:
-        st.write("**Shared selectors:**", group["selectors"])
+        st.write("**Shared selectors:**")
+        st.markdown(render_clue_pills_html(group["selectors"]), unsafe_allow_html=True)
         st.write("**Link reasons:**")
         st.dataframe(
             [{"ad_id": e["ad_node"].removeprefix("ad:"), "target": e["target_node"],
@@ -181,6 +259,7 @@ def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str) -> N
             use_container_width=True,
         )
     with col_b:
+        st.markdown('<div id="jt-case-export"></div>', unsafe_allow_html=True)
         note = st.text_input("Review note", key=f"note_{selected_gid}")
         b1, b2 = st.columns(2)
         if b1.button("Confirm Operation", type="primary"):
@@ -211,8 +290,8 @@ def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str) -> N
         scheme = ad.get("scheme") or {}
         with st.expander(f"{aid} | risk={risk.get('score', 0)} | scheme={scheme.get('type', 'none')} | {ad.get('platform')}"):
             st.write("**BEOE:**", (ad.get("beoe") or {}).get("status"))
-            st.write("**Flags:**", risk.get("flags", []))
-            st.text(ad.get("text", ""))
+            st.markdown(render_signal_bars_html(risk.get("flags", [])), unsafe_allow_html=True)
+            st.markdown(render_highlighted_text_html(ad.get("text", ""), risk.get("flags", [])), unsafe_allow_html=True)
             if ad.get("kind") == "image" and ad.get("sha256") in raw_paths:
                 img_path = raw_paths[ad["sha256"]]
                 if img_path.exists():
@@ -240,11 +319,12 @@ def main() -> None:
         threshold = st.slider("Giant-blob guard threshold", min_value=0.1, max_value=0.95, value=0.70, step=0.05)
         reviewer = st.text_input("Reviewer name", value="")
 
+    records = _load_records(data_dir)
     tab_check, tab_ops = st.tabs(["1. Check Ad / Flyer / URL", "2. Linked Operations & Case Files"])
     with tab_check:
-        _render_live_check_tab(data_dir, beoe_csv)
+        _render_live_check_tab(data_dir, beoe_csv, records)
     with tab_ops:
-        _render_operations_tab(data_dir, threshold, reviewer)
+        _render_operations_tab(data_dir, threshold, reviewer, records)
 
 
 if __name__ == "__main__":

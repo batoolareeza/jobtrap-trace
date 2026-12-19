@@ -15,14 +15,38 @@ from jobtrap.review import (
 )
 
 
-from jobtrap.ui_theme import CUSTOM_CSS, HERO_SHOWCASE_HTML, SPARKLE_CURSOR_SCRIPT, feature_cards_html
+from jobtrap.ui_theme import (
+    CUSTOM_CSS,
+    HERO_SHOWCASE_HTML,
+    SPARKLE_CURSOR_SCRIPT,
+    feature_cards_html,
+    render_clue_pills_html,
+    render_highlighted_text_html,
+    render_operation_graph_html,
+    render_risk_gauge_svg,
+    render_signal_bars_html,
+)
 
 
 def test_ui_theme_renders_jobtrap_cards_and_sparkle_cursor():
     cards = feature_cards_html()
-    assert "jt-card" in cards and "BEOE Licence Check" in cards
+    assert "jt-card" in cards and "BEOE Licence Check" in cards and "data-tab=" in cards
     assert "TRACE" in HERO_SHOWCASE_HTML and "Nature" not in HERO_SHOWCASE_HTML
     assert "jt-sparkle-canvas" in SPARKLE_CURSOR_SCRIPT and "<style>" in CUSTOM_CSS
+
+    gauge = render_risk_gauge_svg(75, "done_base_visa", 0.85)
+    assert "HIGH RISK INDICATORS" in gauge and "done_base_visa" in gauge
+    bars = render_signal_bars_html([{"name": "done_base_visa", "weight": 30, "snippet": "done base"}])
+    assert "Done Base Visa" in bars
+    pills = render_clue_pills_html(["phone:+923991234567", "whatsapp:+923991234567"])
+    assert "jt-clue-phone" in pills and "jt-clue-whatsapp" in pills
+    hi = render_highlighted_text_html("Done base visa urgent", [{"name": "done_base_visa", "snippet": "Done base"}])
+    assert "jt-mark-flag" in hi
+    graph_html = render_operation_graph_html({
+        "ad_ids": ["a1"], "selectors": ["phone:+923991234567"],
+        "edges": [{"ad_node": "ad:a1", "target_node": "phone:+923991234567", "kind": "phone", "reason": "shared"}],
+    })
+    assert "phone:+923991234567" in graph_html
 
 
 def test_analyze_ad_text_and_append_record(tmp_path):

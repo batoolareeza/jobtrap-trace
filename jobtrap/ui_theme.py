@@ -1,4 +1,8 @@
-"""Editorial forensic UI theme, pointer sparkle trail, and interactive card showcase."""
+"""Editorial forensic UI theme, pointer sparkle trail, interactive visuals, and clickable card routing."""
+import html
+import json
+import re
+from typing import Any
 
 CUSTOM_CSS = """
 <style>
@@ -25,23 +29,24 @@ h1, h2, h3, .jt-serif {
   color: var(--jt-burgundy-dark);
 }
 
-/* Pastel capability / metric cards matching the editorial rounded-badge look */
+/* Pastel capability cards with click-to-navigate */
 .jt-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
   gap: 16px;
-  margin: 0.75rem 0 1.25rem 0;
+  margin: 0.65rem 0 1.25rem 0;
 }
 
 .jt-card {
   position: relative;
   border-radius: 22px;
-  padding: 22px 20px 20px 20px;
-  min-height: 158px;
+  padding: 20px 18px 18px 18px;
+  min-height: 152px;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
   box-shadow: 0 6px 18px rgba(53, 8, 23, 0.06);
   overflow: hidden;
   cursor: pointer;
+  user-select: none;
 }
 
 .jt-card:hover {
@@ -72,16 +77,16 @@ h1, h2, h3, .jt-serif {
 
 .jt-card-title {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   font-weight: 600;
   line-height: 1.12;
-  margin: 8px 32px 10px 0;
+  margin: 6px 32px 8px 0;
   color: #1F171A;
 }
 
 .jt-card-desc {
-  font-size: 0.86rem;
-  line-height: 1.42;
+  font-size: 0.84rem;
+  line-height: 1.40;
   color: #463A3F;
   margin: 0;
 }
@@ -91,9 +96,108 @@ h1, h2, h3, .jt-serif {
 .jt-sky { background: #CFE8F7; }
 .jt-lavender { background: #D3CCF6; }
 .jt-amber { background: #F3EBC9; }
-.jt-peach { background: #F5D9CD; }
 
-/* Metric tiles + tabs polish */
+/* Forensic telemetry & clue pills */
+.jt-pipeline-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0.4rem 0 1rem 0;
+}
+
+.jt-step-pill {
+  background: #FFFFFF;
+  border: 1px solid rgba(90, 18, 43, 0.14);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 0.80rem;
+  font-weight: 500;
+  color: #350817;
+  box-shadow: 0 2px 8px rgba(53, 8, 23, 0.04);
+}
+
+.jt-step-pill.done {
+  background: #DCF2CD;
+  border-color: #77B05A;
+  color: #1E4612;
+}
+
+.jt-step-pill.warn {
+  background: #F4CFD3;
+  border-color: #B4414E;
+  color: #5A122B;
+}
+
+.jt-clue-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0.4rem 0 0.8rem 0;
+}
+
+.jt-clue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.80rem;
+  font-weight: 600;
+  border: 1px solid rgba(31, 23, 26, 0.12);
+}
+
+.jt-clue-phone { background: #F4CFD3; color: #5A122B; }
+.jt-clue-whatsapp { background: #DCF2CD; color: #1E4612; }
+.jt-clue-wallet { background: #F3EBC9; color: #614308; }
+.jt-clue-iban { background: #D3CCF6; color: #311F6E; }
+.jt-clue-email { background: #CFE8F7; color: #114366; }
+.jt-clue-domain { background: #EFE7DE; color: #3D3135; }
+
+.jt-highlight-box {
+  background: #FFFFFF;
+  border: 1px solid rgba(90, 18, 43, 0.14);
+  border-radius: 16px;
+  padding: 16px 18px;
+  line-height: 1.65;
+  font-size: 0.94rem;
+  color: #1F171A;
+  box-shadow: 0 4px 14px rgba(53, 8, 23, 0.04);
+}
+
+.jt-mark-flag {
+  background: #F4CFD3;
+  color: #5A122B;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-weight: 600;
+  border-bottom: 2px solid #9E2146;
+}
+
+.jt-bar-row {
+  margin-bottom: 8px;
+}
+
+.jt-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 500;
+  margin-bottom: 3px;
+}
+
+.jt-bar-track {
+  height: 8px;
+  background: #EAE1D7;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.jt-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7A1C3E, #C88A2E);
+}
+
 [data-testid="stMetric"] {
   background: #FFFFFF;
   border: 1px solid rgba(90, 18, 43, 0.10);
@@ -160,7 +264,7 @@ body {
   background: radial-gradient(circle at 50% 25%, #751D3D 0%, #4A0E24 52%, #240612 100%);
   color: #FAF7F2;
   overflow: hidden;
-  padding: 26px 28px 18px 28px;
+  padding: 24px 28px 18px 28px;
   box-shadow: 0 18px 40px rgba(36, 6, 18, 0.24);
   display: flex;
   flex-direction: column;
@@ -195,7 +299,7 @@ body {
   position: relative;
   z-index: 2;
   text-align: center;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 .center-copy h1 {
   font-family: 'Cormorant Garamond', Georgia, serif;
@@ -208,9 +312,9 @@ body {
 }
 .center-copy p {
   margin: 6px auto 0 auto;
-  max-width: 650px;
+  max-width: 660px;
   font-size: 13.5px;
-  color: rgba(250, 247, 242, 0.86);
+  color: rgba(250, 247, 242, 0.88);
 }
 .deck {
   position: relative;
@@ -278,19 +382,19 @@ body {
   <canvas id="netCanvas"></canvas>
   <div class="topbar">
     <span class="pill">Air University · NCSA</span>
-    <span>JobTrap Trace · Pakistan Migration Scam Forensics</span>
+    <span>JobTrap Trace · Click Any Card To Jump</span>
     <span class="pill">Risk, Never Verdict</span>
   </div>
   <div class="center-copy">
     <h1>TRACE &middot; THE &middot; TRAP</h1>
-    <p>Follow the phone numbers, wallets, flyers, and BEOE licences behind fake overseas-job operations — with forensic link graphs and human sign-off.</p>
+    <p>Follow the phone numbers, wallets, flyers, and BEOE licences behind fake overseas-job operations — click any card below to launch that tool.</p>
   </div>
   <div class="deck">
-    <div class="mini-card"><div class="badge">&#8599;</div><h3>Live Ad Triage</h3><p>Paste Urdu, Roman Urdu, English posts or URLs for instant red-flag risk.</p></div>
-    <div class="mini-card"><div class="badge">&#8599;</div><h3>Flyer OCR &amp; pHash</h3><p>Read numbers printed on flyer images and catch recycled templates.</p></div>
-    <div class="mini-card"><div class="badge">&#8599;</div><h3>BEOE Licence</h3><p>Cross-check OEP numbers and promoter names as an explainable signal.</p></div>
-    <div class="mini-card"><div class="badge">&#8599;</div><h3>Selector Graph</h3><p>Link ads via phones, EasyPaisa, JazzCash, IBANs &amp; cut giant blobs.</p></div>
-    <div class="mini-card"><div class="badge">&#8599;</div><h3>STIX Case Files</h3><p>Blurred safe review, human audit log &amp; HTML / JSON / STIX 2.1 export.</p></div>
+    <div class="mini-card" data-tab="0" data-mode="Fetch Public URL" data-anchor="jt-triage"><div class="badge">&#8599;</div><h3>Live Link &amp; Ad Triage</h3><p>Check suspicious links, WhatsApp posts, or Urdu/Roman Urdu listings.</p></div>
+    <div class="mini-card" data-tab="0" data-mode="Upload Flyer Image" data-anchor="jt-triage"><div class="badge">&#8599;</div><h3>Flyer OCR &amp; pHash</h3><p>Read numbers printed on flyer images and catch recycled templates.</p></div>
+    <div class="mini-card" data-tab="0" data-mode="Paste Ad Text" data-anchor="jt-triage"><div class="badge">&#8599;</div><h3>BEOE &amp; Red Flags</h3><p>Cross-check OEP numbers and match deceptive recruitment phrases.</p></div>
+    <div class="mini-card" data-tab="1" data-anchor="jt-operations"><div class="badge">&#8599;</div><h3>Selector Graph</h3><p>Link ads via phones, EasyPaisa, JazzCash, IBANs &amp; cut giant blobs.</p></div>
+    <div class="mini-card" data-tab="1" data-anchor="jt-case-export"><div class="badge">&#8599;</div><h3>STIX Case Files</h3><p>Blurred safe review, human audit log &amp; HTML / JSON / STIX 2.1 export.</p></div>
   </div>
 </div>
 <script>
@@ -304,6 +408,40 @@ function resize() {
 }
 resize();
 window.addEventListener('resize', resize);
+
+function jumpToTarget(tabIdx, modeLabel, anchorId) {
+  let doc;
+  try { doc = window.parent.document; } catch (e) { return; }
+  const tabs = doc.querySelectorAll('[data-baseweb="tab"]');
+  if (tabs[tabIdx]) tabs[tabIdx].click();
+  setTimeout(() => {
+    if (modeLabel) {
+      const labels = doc.querySelectorAll('[data-testid="stRadio"] label');
+      for (const lbl of labels) {
+        if ((lbl.innerText || '').trim().includes(modeLabel)) {
+          lbl.click();
+          break;
+        }
+      }
+    }
+    const target = anchorId ? doc.getElementById(anchorId) : null;
+    if (target) {
+      target.scrollIntoView({behavior: 'smooth', block: 'start'});
+    } else if (tabs[tabIdx]) {
+      tabs[tabIdx].scrollIntoView({behavior: 'smooth', block: 'start'});
+    }
+  }, 120);
+}
+
+document.querySelectorAll('.mini-card').forEach((card) => {
+  card.addEventListener('click', () => {
+    jumpToTarget(
+      parseInt(card.dataset.tab || '0', 10),
+      card.dataset.mode || '',
+      card.dataset.anchor || ''
+    );
+  });
+});
 
 const nodes = Array.from({length: 28}, () => ({
   x: Math.random() * 1000, y: Math.random() * 400,
@@ -404,7 +542,36 @@ SPARKLE_CURSOR_SCRIPT = """
 (function() {
   let doc;
   try { doc = window.parent.document; } catch (e) { doc = document; }
-  if (!doc || doc.getElementById('jt-sparkle-canvas')) return;
+  if (!doc) return;
+
+  // Bind click redirects on .jt-card elements even across Streamlit reruns
+  if (!doc.body.dataset.jtCardBound) {
+    doc.body.dataset.jtCardBound = '1';
+    doc.addEventListener('click', (ev) => {
+      const card = ev.target && ev.target.closest ? ev.target.closest('.jt-card[data-tab]') : null;
+      if (!card) return;
+      const tabIdx = parseInt(card.dataset.tab || '0', 10);
+      const modeLabel = card.dataset.mode || '';
+      const anchorId = card.dataset.anchor || '';
+      const tabs = doc.querySelectorAll('[data-baseweb="tab"]');
+      if (tabs[tabIdx]) tabs[tabIdx].click();
+      setTimeout(() => {
+        if (modeLabel) {
+          const labels = doc.querySelectorAll('[data-testid="stRadio"] label');
+          for (const lbl of labels) {
+            if ((lbl.innerText || '').trim().includes(modeLabel)) {
+              lbl.click();
+              break;
+            }
+          }
+        }
+        const target = anchorId ? doc.getElementById(anchorId) : null;
+        if (target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }, 120);
+    });
+  }
+
+  if (doc.getElementById('jt-sparkle-canvas')) return;
 
   const canvas = doc.createElement('canvas');
   canvas.id = 'jt-sparkle-canvas';
@@ -484,17 +651,217 @@ SPARKLE_CURSOR_SCRIPT = """
 
 
 def feature_cards_html() -> str:
-    """Return interactive pastel feature cards styled after the reference layout."""
+    """Return clickable pastel capability cards that redirect to the matching app section."""
     cards = [
-        ("jt-rose", "Red-Flag Rules", "Checks English, Roman Urdu & Urdu cues like done base, dunki, and urgent fees."),
-        ("jt-sage", "BEOE Licence Check", "Matches licence numbers and promoter names against the BEOE OEP list."),
-        ("jt-sky", "Selector Clues", "Pulls phones, WhatsApp, EasyPaisa, JazzCash, IBANs, emails, URLs & pHash."),
-        ("jt-lavender", "Giant-Blob Guard", "Cuts aggregator phones and stock flyers without deleting underlying data."),
-        ("jt-amber", "Human Sign-Off", "Blurs flyers by default, logs every decision, and exports HTML & STIX 2.1."),
+        ("jt-rose", "0", "Paste Ad Text", "jt-triage", "Red-Flag Rules",
+         "Checks English, Roman Urdu & Urdu cues like done base, dunki, and urgent fees."),
+        ("jt-sage", "0", "Paste Ad Text", "jt-triage", "BEOE Licence Check",
+         "Matches licence numbers and promoter names against the BEOE OEP list."),
+        ("jt-sky", "0", "Upload Flyer Image", "jt-triage", "Flyer OCR & Clues",
+         "Reads flyer text and pulls phones, WhatsApp, wallets, IBANs, emails & pHash."),
+        ("jt-lavender", "1", "", "jt-operations", "Selector Graph & Guard",
+         "Links ads into operations and cuts aggregator phones & stock flyers."),
+        ("jt-amber", "1", "", "jt-case-export", "Human Audit & STIX",
+         "Blurs flyers by default, logs sign-offs, and exports HTML / JSON / STIX 2.1."),
     ]
     items = "".join(
-        f'<div class="jt-card {cls}"><div class="jt-card-badge">&#8599;</div>'
+        f'<div class="jt-card {cls}" data-tab="{tab}" data-mode="{mode}" data-anchor="{anchor}">'
+        f'<div class="jt-card-badge">&#8599;</div>'
         f'<div class="jt-card-title">{title}</div><p class="jt-card-desc">{desc}</p></div>'
-        for cls, title, desc in cards
+        for cls, tab, mode, anchor, title, desc in cards
     )
     return f'<div class="jt-card-grid">{items}</div>'
+
+
+def render_risk_gauge_svg(score: int, scheme_type: str, confidence: float) -> str:
+    """Render an inline SVG semi-circular risk meter gauge (0-100)."""
+    clamped = max(0, min(100, int(score)))
+    color = "#B4233C" if clamped >= 50 else ("#C88A2E" if clamped >= 30 else "#2E7D32")
+    verdict = "HIGH RISK INDICATORS" if clamped >= 50 else ("MODERATE INDICATORS" if clamped >= 30 else "LOW RISK")
+    arc_len = 251.2
+    offset = arc_len * (1.0 - clamped / 100.0)
+    return f"""
+    <div style="background:#FFFFFF;border:1px solid rgba(90,18,43,0.12);border-radius:20px;padding:16px;text-align:center;box-shadow:0 4px 14px rgba(53,8,23,0.05)">
+      <svg viewBox="0 0 200 120" width="100%" style="max-width:230px">
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#EDE4DA" stroke-width="16" stroke-linecap="round"/>
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="{color}" stroke-width="16"
+              stroke-linecap="round" stroke-dasharray="{arc_len}" stroke-dashoffset="{offset:.1f}"/>
+        <text x="100" y="84" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif"
+              font-size="38" font-weight="700" fill="#1F171A">{clamped}</text>
+        <text x="100" y="106" text-anchor="middle" font-family="Inter, sans-serif"
+              font-size="10.5" font-weight="600" fill="{color}">{verdict}</text>
+      </svg>
+      <div style="font-size:0.84rem;color:#463A3F;margin-top:4px">
+        Possible scheme: <strong>{html.escape(scheme_type)}</strong> ({confidence:.0%})
+      </div>
+    </div>
+    """
+
+
+def render_signal_bars_html(flags: list[dict[str, Any]]) -> str:
+    """Render horizontal contribution bars for matched red flags."""
+    if not flags:
+        return '<div class="jt-highlight-box">No red-flag patterns matched in this ad.</div>'
+    rows = []
+    for f in flags:
+        w = int(f.get("weight", 0))
+        pct = min(100, int(w * 2.5))
+        name = html.escape(str(f.get("name", "")).replace("_", " ").title())
+        snip = html.escape(str(f.get("snippet", "")))
+        rows.append(
+            f'<div class="jt-bar-row">'
+            f'<div class="jt-bar-label"><span>{name} <span style="color:#6A5D62;font-weight:400">({snip})</span></span>'
+            f'<span>+{w}</span></div>'
+            f'<div class="jt-bar-track"><div class="jt-bar-fill" style="width:{pct}%"></div></div>'
+            f'</div>'
+        )
+    return f'<div class="jt-highlight-box">{"".join(rows)}</div>'
+
+
+def render_clue_pills_html(selectors: list[str]) -> str:
+    """Render color-coded selector pills."""
+    if not selectors:
+        return '<div class="jt-clue-wrap"><span class="jt-clue jt-clue-domain">No contact selectors found</span></div>'
+    pills = []
+    for sel in selectors:
+        kind = sel.split(":", 1)[0]
+        cls = {
+            "phone": "jt-clue-phone",
+            "whatsapp": "jt-clue-whatsapp",
+            "wallet": "jt-clue-wallet",
+            "iban": "jt-clue-iban",
+            "email": "jt-clue-email",
+        }.get(kind, "jt-clue-domain")
+        pills.append(f'<span class="jt-clue {cls}">{html.escape(sel)}</span>')
+    return f'<div class="jt-clue-wrap">{"".join(pills)}</div>'
+
+
+def render_highlighted_text_html(text: str, flags: list[dict[str, Any]]) -> str:
+    """Highlight matched red-flag snippets inside the ad text safely."""
+    snippets = [str(f.get("snippet", "")).strip() for f in flags if f.get("snippet") and not f["name"].startswith("beoe_") and f["name"] != "no_company_identity"]
+    safe_text = html.escape(text or "")
+    for snip in sorted(set(snippets), key=len, reverse=True):
+        if len(snip) < 3:
+            continue
+        esc_snip = html.escape(snip)
+        safe_text = re.sub(
+            re.escape(esc_snip),
+            lambda m: f'<span class="jt-mark-flag">{m.group(0)}</span>',
+            safe_text,
+            flags=re.I,
+        )
+    return f'<div class="jt-highlight-box">{safe_text.replace(chr(10), "<br>")}</div>'
+
+
+def render_operation_graph_html(group: dict[str, Any], cut_edges: list[dict[str, Any]] | None = None) -> str:
+    """Render an interactive canvas node-link graph for a candidate operation."""
+    ad_nodes = sorted({f"ad:{aid}" for aid in group.get("ad_ids", [])})[:18]
+    sel_nodes = sorted(set(group.get("selectors", [])))[:18]
+    allowed = set(ad_nodes) | set(sel_nodes)
+
+    edges = [
+        {
+            "source": e["ad_node"],
+            "target": e["target_node"],
+            "kind": e["kind"],
+            "reason": e["reason"],
+            "active": True,
+        }
+        for e in group.get("edges", [])
+        if e["ad_node"] in allowed and e["target_node"] in allowed
+    ]
+    for e in (cut_edges or [])[:10]:
+        if e["ad_node"] in allowed:
+            edges.append({
+                "source": e["ad_node"],
+                "target": e["target_node"],
+                "kind": e["kind"],
+                "reason": e.get("cut_reason", "cut by giant-blob guard"),
+                "active": False,
+            })
+
+    payload = json.dumps({"ads": ad_nodes, "selectors": sel_nodes, "edges": edges})
+    return f"""<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body {{ margin:0; font-family:Inter,system-ui,sans-serif; background:#240612; color:#FAF7F2; border-radius:20px; overflow:hidden; }}
+#wrap {{ position:relative; width:100%; height:310px; background:radial-gradient(circle at 50% 45%, #4A0E24 0%, #240612 100%); }}
+canvas {{ width:100%; height:100%; display:block; }}
+#legend {{ position:absolute; top:10px; left:14px; font-size:11.5px; color:rgba(250,247,242,0.85); background:rgba(0,0,0,0.28); padding:5px 10px; border-radius:999px; }}
+#tip {{ position:absolute; bottom:10px; left:14px; font-size:12px; color:#F7D08A; background:rgba(0,0,0,0.35); padding:5px 12px; border-radius:999px; }}
+</style></head><body>
+<div id="wrap">
+  <canvas id="g"></canvas>
+  <div id="legend">&#9679; Cream: Ads &nbsp;|&nbsp; &#9670; Gold/Pastel: Selectors &amp; pHash &nbsp;|&nbsp; Dashed: Guard-Cut Bridge</div>
+  <div id="tip">Hover any node to inspect links</div>
+</div>
+<script>
+const data = {payload};
+const canvas = document.getElementById('g');
+const tip = document.getElementById('tip');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0;
+function resize() {{ W = canvas.width = canvas.clientWidth; H = canvas.height = canvas.clientHeight; }}
+resize(); window.addEventListener('resize', resize);
+
+const nodes = [];
+const byId = {{}};
+data.ads.forEach((id, i) => {{
+  const a = (i / Math.max(1, data.ads.length)) * Math.PI * 2;
+  const n = {{id, label: id.replace('ad:', ''), type:'ad', x: 180 + Math.cos(a)*95, y: 155 + Math.sin(a)*85, vx:0, vy:0}};
+  nodes.push(n); byId[id] = n;
+}});
+data.selectors.forEach((id, i) => {{
+  const a = (i / Math.max(1, data.selectors.length)) * Math.PI * 2;
+  const n = {{id, label: id.slice(0, 26), type:'sel', x: 460 + Math.cos(a)*110, y: 155 + Math.sin(a)*90, vx:0, vy:0}};
+  nodes.push(n); byId[id] = n;
+}});
+
+let hover = null;
+canvas.addEventListener('mousemove', (e) => {{
+  const r = canvas.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  hover = nodes.find(n => Math.hypot(n.x - mx, n.y - my) < 16) || null;
+  tip.textContent = hover ? (hover.type === 'ad' ? 'Ad: ' : 'Selector: ') + hover.id : 'Hover any node to inspect links';
+}});
+
+function step() {{
+  ctx.clearRect(0, 0, W, H);
+  // Gentle circular anchor layout scaled to canvas width
+  data.ads.forEach((id, i) => {{
+    const a = (i / Math.max(1, data.ads.length)) * Math.PI * 2;
+    const tx = W * 0.30 + Math.cos(a) * Math.min(115, W * 0.16);
+    const ty = H * 0.50 + Math.sin(a) * Math.min(95, H * 0.30);
+    byId[id].x += (tx - byId[id].x) * 0.1; byId[id].y += (ty - byId[id].y) * 0.1;
+  }});
+  data.selectors.forEach((id, i) => {{
+    const a = (i / Math.max(1, data.selectors.length)) * Math.PI * 2;
+    const tx = W * 0.70 + Math.cos(a) * Math.min(125, W * 0.18);
+    const ty = H * 0.50 + Math.sin(a) * Math.min(95, H * 0.30);
+    byId[id].x += (tx - byId[id].x) * 0.1; byId[id].y += (ty - byId[id].y) * 0.1;
+  }});
+
+  for (const e of data.edges) {{
+    const s = byId[e.source], t = byId[e.target];
+    if (!s || !t) continue;
+    const hi = hover && (hover.id === s.id || hover.id === t.id);
+    ctx.save();
+    if (!e.active) ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = !e.active ? 'rgba(244, 102, 114, 0.65)' : (hi ? '#F7D08A' : 'rgba(250, 247, 242, 0.28)');
+    ctx.lineWidth = hi ? 2.4 : 1.2;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+    ctx.restore();
+  }}
+  for (const n of nodes) {{
+    const hi = hover && hover.id === n.id;
+    ctx.fillStyle = n.type === 'ad' ? '#FAF7F2' : '#F7D08A';
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, hi ? 10 : 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(250,247,242,0.88)';
+    ctx.font = '11px Inter, sans-serif';
+    ctx.fillText(n.label, n.x + 11, n.y + 4);
+  }}
+  requestAnimationFrame(step);
+}}
+step();
+</script></body></html>"""
