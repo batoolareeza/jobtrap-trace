@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from jobtrap.blob_guard import apply_blob_guard
 from jobtrap.case_file import build_case_data, export_case_html, export_case_json, export_case_stix
@@ -25,6 +26,7 @@ from jobtrap.review import (
 )
 from jobtrap.rules import score_record
 from jobtrap.schemes import classify_record
+from jobtrap.ui_theme import CUSTOM_CSS, HERO_SHOWCASE_HTML, SPARKLE_CURSOR_SCRIPT, feature_cards_html
 
 DEFAULT_DATA_DIR = Path("data/work")
 DEFAULT_BEOE_CSV = Path("data/beoe_oep_sample.csv")
@@ -225,8 +227,10 @@ def _render_operations_tab(data_dir: Path, threshold: float, reviewer: str) -> N
 
 def main() -> None:
     st.set_page_config(page_title="JobTrap Trace — Scam Triage & Operation Review", layout="wide")
-    st.title("JobTrap Trace")
-    st.info("Outputs indicate **risk, never a legal verdict**. Nothing is marked confirmed without human sign-off.")
+    st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+    components.html(SPARKLE_CURSOR_SCRIPT, height=0)
+    components.html(HERO_SHOWCASE_HTML, height=420)
+    st.markdown(feature_cards_html(), unsafe_allow_html=True)
 
     with st.sidebar:
         available_dirs = [str(p) for p in [Path("data/real"), Path("data/work")] if (p / "records.jsonl").exists()]
