@@ -1,7 +1,35 @@
+from pathlib import Path
+
 import pytest
 from PIL import Image
 
-from jobtrap.review import append_audit_entry, build_summary_rows, latest_reviews, load_audit_log, render_image_bytes
+from jobtrap.review import (
+    analyze_ad_text,
+    append_audit_entry,
+    append_record_jsonl,
+    build_summary_rows,
+    html_to_text,
+    latest_reviews,
+    load_audit_log,
+    render_image_bytes,
+)
+
+
+def test_analyze_ad_text_and_append_record(tmp_path):
+    beoe = Path(__file__).resolve().parents[1] / "data" / "beoe_oep_sample.csv"
+    rec = analyze_ad_text(
+        "Urgent Dubai driver! Done base visa, no interview. WhatsApp 0399-1234567",
+        beoe_csv=beoe,
+    )
+    assert rec["risk"]["score"] >= 50
+    assert rec["scheme"]["type"] == "done_base_visa"
+    assert "phone:+923991234567" in rec["extracted"]["selectors"]
+
+    rpath = tmp_path / "records.jsonl"
+    append_record_jsonl(rpath, rec)
+    append_record_jsonl(rpath, rec)  # deduped by ad_id
+    assert len(rpath.read_text(encoding="utf-8").splitlines()) == 1
+    assert "hello" in html_to_text("<html><script>x=1</script><body><p>hello</p></body></html>")
 
 
 def test_audit_log_requires_reviewer_and_tracks_latest_decision(tmp_path):
