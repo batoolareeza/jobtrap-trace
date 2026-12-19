@@ -343,6 +343,29 @@ h1, h2, h3, .jt-serif {
   transform: scale(1.03);
   box-shadow: 0 8px 18px rgba(90, 18, 43, 0.25);
 }
+
+@media (max-width: 768px) {
+  .block-container {
+    padding-top: 0.25rem !important;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+  .jt-card-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .jt-charm-row, .jt-pipeline-strip, .jt-clue-wrap {
+    gap: 6px;
+  }
+  .jt-charm, .jt-step-pill, .jt-clue {
+    font-size: 0.74rem;
+    padding: 4px 10px;
+  }
+  .stTabs [data-baseweb="tab"] {
+    padding: 7px 12px;
+    font-size: 0.84rem;
+  }
+}
 </style>
 """
 
@@ -362,16 +385,16 @@ body {
 }
 .hero {
   position: relative;
-  height: 410px;
-  border-radius: 0 0 42px 42px;
+  min-height: 365px;
+  border-radius: 0 0 36px 36px;
   background: linear-gradient(180deg, #350817 0%, #5A122B 58%, rgba(250, 247, 242, 0.0) 100%);
   color: #FAF7F2;
   overflow: visible;
-  padding: 18px 28px 18px 28px;
+  padding: 16px 22px 14px 22px;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 16px;
+  gap: 14px;
 }
 #netCanvas {
   position: absolute;
@@ -386,7 +409,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11.5px;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(250, 247, 242, 0.82);
@@ -405,7 +430,7 @@ body {
 }
 .center-copy h1 {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 38px;
+  font-size: clamp(26px, 5vw, 40px);
   font-weight: 600;
   letter-spacing: 0.06em;
   margin: 0;
@@ -426,6 +451,15 @@ body {
   box-shadow: 0 22px 48px rgba(36, 6, 18, 0.22);
   cursor: ew-resize;
   user-select: none;
+  touch-action: pan-y;
+}
+@media (max-width: 680px) {
+  .hero { padding: 12px 10px; gap: 10px; min-height: 330px; }
+  .ba-wrap { height: 220px; border-radius: 18px; }
+  .ba-pane { grid-template-columns: 1fr !important; padding: 12px 14px !important; }
+  .ba-pane svg { display: none; }
+  .ba-title { font-size: 18px !important; }
+  .ba-snippet { font-size: 11px !important; }
 }
 .ba-pane {
   position: absolute;
@@ -576,7 +610,6 @@ body {
   <canvas id="netCanvas"></canvas>
   <div class="topbar">
     <span class="pill">Air University &middot; NCSA</span>
-    <span>JobTrap Trace &middot; Drag Slider to Compare Before &amp; After</span>
     <span class="pill">Risk, Never Verdict</span>
   </div>
   <div class="center-copy">
@@ -911,34 +944,12 @@ EXPLODED_PIPELINE_HTML = """<!doctype html>
 body { margin: 0; background: transparent; font-family: 'Inter', system-ui, sans-serif; overflow: visible; }
 .stage {
   position: relative;
-  height: 510px;
+  height: 460px;
   background: transparent;
-  padding: 6px 12px;
+  padding: 4px 8px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-}
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.head h2 {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 32px;
-  margin: 0;
-  color: #350817;
-}
-.phase-pill {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: #5A122B;
-  color: #FAF7F2;
-  transition: background 0.3s ease;
+  justify-content: center;
 }
 .canvas-area {
   position: relative;
@@ -950,84 +961,63 @@ body { margin: 0; background: transparent; font-family: 'Inter', system-ui, sans
 }
 .layer {
   position: absolute;
-  width: 310px;
-  height: 48px;
+  width: min(310px, 86vw);
+  min-height: 46px;
   border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 18px;
-  font-size: 13px;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #1F171A;
   box-shadow: 0 14px 28px rgba(53, 8, 23, 0.14);
   transition: transform 0.12s linear, box-shadow 0.2s ease;
 }
 .layer code {
-  font-size: 11px;
+  font-size: 10.5px;
   background: rgba(255, 255, 255, 0.72);
   padding: 3px 8px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 .callout {
   position: absolute;
-  width: 245px;
-  font-size: 12px;
-  line-height: 1.38;
+  width: 235px;
+  font-size: 11.5px;
+  line-height: 1.35;
   color: #3D3135;
-  background: rgba(255, 253, 249, 0.88);
+  background: rgba(255, 253, 249, 0.90);
   border-left: 3px solid #C88A2E;
   border-radius: 10px;
-  padding: 7px 12px;
+  padding: 6px 10px;
   pointer-events: none;
   box-shadow: 0 8px 20px rgba(53, 8, 23, 0.08);
   transition: opacity 0.15s linear, transform 0.15s linear;
 }
 .callout strong { color: #5A122B; }
-.controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 520px;
-  margin: 0 auto;
-  width: 100%;
-  font-size: 11.5px;
-  color: #6A5D62;
-}
-input[type=range] {
-  flex: 1;
-  accent-color: #5A122B;
-  cursor: pointer;
+@media (max-width: 780px) {
+  .callout { display: none; }
+  .layer { font-size: 11.5px; padding: 7px 11px; }
 }
 </style>
 </head>
 <body>
 <div class="stage" id="stage">
-  <div class="head">
-    <h2>Exploded Pipeline &mdash; Breaks Apart as You Scroll</h2>
-    <span class="phase-pill" id="phasePill">Assembled Stack</span>
-  </div>
   <div class="canvas-area" id="area"></div>
-  <div class="controls">
-    <span>Assembled</span>
-    <input type="range" id="scrub" min="0" max="100" value="0">
-    <span>Exploded</span>
-    <span>Sealed Case</span>
-  </div>
 </div>
 <script>
 const layers = [
-  { name: '1. Collector & SHA-256', mod: 'snapshot.py', bg: '#F4CFD3', side: 'left', desc: 'Hashes raw ad text or flyer bytes before any parsing.' },
-  { name: '2. OCR & Selector Extract', mod: 'ocr.py + extractors.py', bg: '#DCF2CD', side: 'right', desc: 'Reads Urdu/English flyers & pulls phones, wallets, IBANs.' },
-  { name: '3. Red-Flag & Scheme Engine', mod: 'rules.py + schemes.py', bg: '#CFE8F7', side: 'left', desc: 'Scores 10 deception cues & classifies done-base / dunki.' },
-  { name: '4. BEOE OEP Registry', mod: 'beoe.py', bg: '#F3EBC9', side: 'right', desc: 'Verifies claimed licence numbers & promoter names.' },
-  { name: '5. Graph & Giant-Blob Guard', mod: 'graph.py + blob_guard.py', bg: '#D3CCF6', side: 'left', desc: 'Clusters operations & cuts aggregator/stock-flyer bridges.' },
-  { name: '6. Human Audit & STIX 2.1', mod: 'review.py + case_file.py', bg: '#F5D9CD', side: 'right', desc: 'Blurred review, human sign-off & HTML / JSON / STIX bundle.' },
+  { name: '1. Snapshot', mod: 'snapshot.py', bg: '#F4CFD3', side: 'left', desc: 'SHA-256 hashes raw ad text or flyer bytes.' },
+  { name: '2. OCR & Clues', mod: 'ocr.py + extractors.py', bg: '#DCF2CD', side: 'right', desc: 'Reads flyers & pulls phones, wallets, IBANs.' },
+  { name: '3. Rules & Scheme', mod: 'rules.py + schemes.py', bg: '#CFE8F7', side: 'left', desc: 'Scores 10 red flags & classifies scheme type.' },
+  { name: '4. BEOE Registry', mod: 'beoe.py', bg: '#F3EBC9', side: 'right', desc: 'Checks claimed licence numbers & names.' },
+  { name: '5. Graph & Guard', mod: 'graph.py + blob_guard.py', bg: '#D3CCF6', side: 'left', desc: 'Links operations & cuts giant-blob hubs.' },
+  { name: '6. Audit & STIX', mod: 'review.py + case_file.py', bg: '#F5D9CD', side: 'right', desc: 'Blurred review, audit log & STIX 2.1 export.' },
 ];
 
 const area = document.getElementById('area');
-const scrub = document.getElementById('scrub');
-const phasePill = document.getElementById('phasePill');
 
 const layerEls = layers.map((l, idx) => {
   const el = document.createElement('div');
@@ -1046,32 +1036,24 @@ const layerEls = layers.map((l, idx) => {
 
 function renderProgress(pct) {
   const explode = pct <= 50 ? (pct / 50) : (1 - (pct - 50) / 50);
-  if (pct < 15) {
-    phasePill.textContent = 'Assembled Engine · Scroll Down to Explode';
-    phasePill.style.background = '#5A122B';
-  } else if (pct <= 78) {
-    phasePill.textContent = `Exploded Components (${Math.round(explode * 100)}% Apart)`;
-    phasePill.style.background = '#C88A2E';
-  } else {
-    phasePill.textContent = 'Reassembled · Sealed Case File Ready';
-    phasePill.style.background = '#1E4612';
-  }
-
+  const vw = area.clientWidth || window.innerWidth || 900;
+  const mobile = vw < 780;
   const centerOffset = (layers.length - 1) / 2;
+
   layerEls.forEach(({ el, note, l, idx }) => {
     const rel = idx - centerOffset;
-    const spreadY = rel * (7 + explode * 54);
-    const shiftX = explode * (l.side === 'left' ? -115 : 115);
-    const rot = explode * (l.side === 'left' ? -3.0 : 3.0);
+    const spreadY = rel * (7 + explode * (mobile ? 56 : 52));
+    const shiftX = mobile ? 0 : explode * (l.side === 'left' ? -105 : 105);
+    const rot = mobile ? 0 : explode * (l.side === 'left' ? -2.8 : 2.8);
     el.style.transform = `translate(${shiftX}px, ${spreadY}px) rotate(${rot}deg) scale(${1 - (1 - explode) * idx * 0.012})`;
 
-    const noteX = l.side === 'left' ? -365 : 365;
-    note.style.opacity = Math.max(0, (explode - 0.14) / 0.86).toFixed(2);
-    note.style.transform = `translate(${noteX}px, ${spreadY}px)`;
+    if (!mobile) {
+      const noteX = l.side === 'left' ? -Math.min(355, vw * 0.34) : Math.min(355, vw * 0.34);
+      note.style.opacity = Math.max(0, (explode - 0.14) / 0.86).toFixed(2);
+      note.style.transform = `translate(${noteX}px, ${spreadY}px)`;
+    }
   });
 }
-
-scrub.addEventListener('input', () => renderProgress(parseFloat(scrub.value)));
 
 function bindParentScroll() {
   let win = window, doc = document;
@@ -1084,13 +1066,11 @@ function bindParentScroll() {
     const startY = vh * 0.72;
     const endY = -rect.height * 0.35;
     const raw = ((startY - rect.top) / Math.max(1, startY - endY)) * 100;
-    const clamped = Math.max(0, Math.min(100, raw));
-    scrub.value = String(Math.round(clamped));
-    renderProgress(clamped);
+    renderProgress(Math.max(0, Math.min(100, raw)));
   };
   doc.addEventListener('scroll', onScroll, {passive: true, capture: true});
   win.addEventListener('scroll', onScroll, {passive: true});
-  win.addEventListener('resize', onScroll, {passive: true});
+  win.addEventListener('resize', () => { renderProgress(0); onScroll(); }, {passive: true});
   let el = window.frameElement;
   while (el) {
     el.addEventListener('scroll', onScroll, {passive: true});

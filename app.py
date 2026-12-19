@@ -158,16 +158,11 @@ def _render_live_check_tab(data_dir: Path, beoe_csv: Path, existing_records: lis
     st.markdown('<div id="jt-triage"></div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="jt-workbench-banner">'
-        '<div style="font-family:\'Cormorant Garamond\',Georgia,serif;font-size:1.55rem;font-weight:700;color:#350817">'
-        '✦ Forensic Ad, Flyer &amp; Public Link Workbench</div>'
-        '<div style="font-size:0.87rem;color:#463A3F;margin-top:3px">'
-        'Drop in a suspicious post, flyer screenshot, or public job URL to inspect red flags, '
-        'extract hidden selectors, and check BEOE OEP status.</div>'
         '<div class="jt-charm-row">'
         '<span class="jt-charm">&#128269; Urdu &middot; Roman Urdu &middot; English</span>'
         '<span class="jt-charm">&#128247; Flyer OCR &amp; pHash</span>'
         '<span class="jt-charm">&#128279; Selector Link Preview</span>'
-        '<span class="jt-charm">&#128737; SHA-256 Evidence Snapshot</span>'
+        '<span class="jt-charm">&#128737; SHA-256 Snapshot</span>'
         '</div></div>',
         unsafe_allow_html=True,
     )
@@ -175,11 +170,11 @@ def _render_live_check_tab(data_dir: Path, beoe_csv: Path, existing_records: lis
     mode = st.radio("Input type", ["Paste Ad Text", "Upload Flyer Image", "Fetch Public URL"], horizontal=True)
 
     if mode == "Paste Ad Text":
-        preset_cols = st.columns(len(PRESETS))
+        preset_cols = st.columns(2)
         if "ad_text_input" not in st.session_state:
             st.session_state["ad_text_input"] = PRESETS["Done Base Visa (EN)"]
-        for col, (label, sample_txt) in zip(preset_cols, PRESETS.items()):
-            if col.button(label, use_container_width=True):
+        for idx, (label, sample_txt) in enumerate(PRESETS.items()):
+            if preset_cols[idx % 2].button(label, use_container_width=True):
                 st.session_state["ad_text_input"] = sample_txt
                 st.session_state["last_triage"] = analyze_ad_text(sample_txt, beoe_csv=beoe_csv)
 
@@ -321,8 +316,8 @@ def main() -> None:
     st.set_page_config(page_title="JobTrap Trace — Scam Triage & Operation Review", layout="wide")
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
     components.html(SPARKLE_CURSOR_SCRIPT, height=0)
-    components.html(HERO_SHOWCASE_HTML, height=420)
-    components.html(EXPLODED_PIPELINE_HTML, height=520)
+    components.html(HERO_SHOWCASE_HTML, height=385)
+    components.html(EXPLODED_PIPELINE_HTML, height=470)
 
     with st.sidebar:
         available_dirs = [str(p) for p in [Path("data/real"), Path("data/work")] if (p / "records.jsonl").exists()]

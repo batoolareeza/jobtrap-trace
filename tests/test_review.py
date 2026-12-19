@@ -34,7 +34,8 @@ def test_ui_theme_renders_jobtrap_cards_and_sparkle_cursor():
     assert "jt-card" in cards and "BEOE Licence Check" in cards and "data-tab=" in cards
     assert "TRACE" in HERO_SHOWCASE_HTML and "Nature" not in HERO_SHOWCASE_HTML
     assert "baDivider" in HERO_SHOWCASE_HTML and "baBefore" in HERO_SHOWCASE_HTML
-    assert "Exploded Pipeline" in EXPLODED_PIPELINE_HTML and "blob_guard.py" in EXPLODED_PIPELINE_HTML
+    assert "1. Snapshot" in EXPLODED_PIPELINE_HTML and "blob_guard.py" in EXPLODED_PIPELINE_HTML
+    assert "max-width: 768px" in CUSTOM_CSS and "max-width: 680px" in HERO_SHOWCASE_HTML
     assert "jt-sparkle-canvas" in SPARKLE_CURSOR_SCRIPT and "ctx.arc(" not in SPARKLE_CURSOR_SCRIPT
     assert "jt-workbench-banner" in CUSTOM_CSS
 
