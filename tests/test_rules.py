@@ -91,3 +91,11 @@ def test_score_record_matches_pipeline_record_shape():
     out = score_record(record)
     assert 0 <= out["score"] <= 100
     assert all({"name", "weight", "snippet"} <= f.keys() for f in out["flags"])
+    assert out["scam_indicator"]["level"] in {"POSSIBLE_SCAM", "LIKELY_SCAM"}
+
+
+def test_scam_indicator_flags_free_email_plus_urgency_even_without_visa_terms():
+    res = _run("Urgent hiring! Apply immediately. Send CV to recruiter123@gmail.com")
+    assert res["scam_indicator"]["level"] in {"POSSIBLE_SCAM", "LIKELY_SCAM"}
+    assert "Free Email" in res["scam_indicator"]["reasons"]
+    assert "Urgent" in res["scam_indicator"]["reasons"]

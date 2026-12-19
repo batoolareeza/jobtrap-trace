@@ -1135,6 +1135,34 @@ def render_risk_gauge_svg(score: int, scheme_type: str, confidence: float) -> st
     """
 
 
+def render_scam_indicator_html(scam_indicator: dict[str, Any]) -> str:
+    """Render a dedicated Scam Indicator card based on deception cues."""
+    level = scam_indicator.get("level", "LOW")
+    label = html.escape(scam_indicator.get("label", "Low Scam Signals"))
+    reasons = scam_indicator.get("reasons", [])
+    if level == "LIKELY_SCAM":
+        bg, fg, border = "#F4CFD3", "#5A122B", "#B4233C"
+    elif level == "POSSIBLE_SCAM":
+        bg, fg, border = "#F3EBC9", "#614308", "#C88A2E"
+    else:
+        bg, fg, border = "#DCF2CD", "#1E4612", "#6FA953"
+    tags = "".join(
+        f'<span style="display:inline-block;background:rgba(255,255,255,0.72);color:{fg};'
+        f'padding:2px 8px;border-radius:999px;font-size:0.74rem;font-weight:600;margin:2px 4px 2px 0">'
+        f'{html.escape(r)}</span>'
+        for r in reasons
+    ) or f'<span style="font-size:0.78rem;color:{fg}">No deception patterns detected</span>'
+    return (
+        f'<div style="background:{bg};border:1.5px solid {border};border-radius:16px;'
+        f'padding:12px 14px;margin-top:10px">'
+        f'<div style="font-size:0.72rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:{fg}">'
+        f'Scam Indicator</div>'
+        f'<div style="font-family:Cormorant Garamond,Georgia,serif;font-size:1.45rem;font-weight:700;color:{fg};margin:2px 0 6px 0">'
+        f'{label}</div>'
+        f'<div>{tags}</div></div>'
+    )
+
+
 def render_signal_bars_html(flags: list[dict[str, Any]]) -> str:
     """Render horizontal contribution bars for matched red flags."""
     if not flags:

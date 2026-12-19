@@ -26,6 +26,7 @@ from jobtrap.ui_theme import (
     render_highlighted_text_html,
     render_operation_graph_html,
     render_risk_gauge_svg,
+    render_scam_indicator_html,
     render_signal_bars_html,
 )
 
@@ -39,6 +40,9 @@ def test_ui_theme_renders_jobtrap_cards_and_sparkle_cursor():
     assert "max-width: 768px" in CUSTOM_CSS and "max-width: 680px" in HERO_SHOWCASE_HTML
     assert "jt-sparkle-canvas" in SPARKLE_CURSOR_SCRIPT and "ctx.arc(" not in SPARKLE_CURSOR_SCRIPT
     assert "jt-workbench-banner" in CUSTOM_CSS
+
+    scam_card = render_scam_indicator_html({"level": "POSSIBLE_SCAM", "label": "Possible Scam", "reasons": ["Free Email", "Urgent"]})
+    assert "Possible Scam" in scam_card and "Free Email" in scam_card
 
     gauge = render_risk_gauge_svg(75, "done_base_visa", 0.85)
     assert "HIGH RISK INDICATORS" in gauge and "done_base_visa" in gauge

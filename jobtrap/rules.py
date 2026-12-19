@@ -85,12 +85,21 @@ _COMPANY_IDENTITY_RE = re.compile(
     re.I,
 )
 
+_UPFRONT_WALLET_RE = re.compile(
+    r"\b(?:easypaisa|easy\s*paisa|jazzcash|jazz\s*cash|sadapay|nayapay|"
+    r"registration\s+fee|processing\s+fee|advance\s+fee|file\s+charges?|medical\s+fee)\b|"
+    r"(?:ایزی\s*پیسہ|جاز\s*کیش|رجسٹریشن\s*فیس)",
+    re.I,
+)
+
 _BEOE_SIGNAL_WEIGHTS = {
     "licence_inactive": 25,
     "licence_claimed_not_in_list": 25,
     "licence_name_mismatch": 30,
     "no_licence_claim": 10,
 }
+
+_SEVERE_SCAM_FLAGS = {"done_base_visa", "dunki_game", "women_good_looking", "upfront_wallet_fee"}
 
 
 def _flag(name: str, weight: int, snippet: str) -> dict[str, Any]:
@@ -125,32 +134,35 @@ def evaluate_rules(
         flags.append(_flag("no_company_identity", 10, folded[:80] or "(no company details)"))
 
     if phones and not emails and not urls:
-        flags.append(_flag("phone_only", 10, phones[0].get("raw", phones[0].get("value", ""))))
+        flags.append(_flag("phone_only", 15, phones[0].get("raw", phones[0].get("value", ""))))
 
     free_emails = [e["value"] for e in emails if e.get("free_provider")]
     if free_emails:
-        flags.append(_flag("free_email", 10, free_emails[0]))
+        flags.append(_flag("free_email", 15, free_emails[0]))
 
     if m := _URGENT_RE.search(folded):
-        flags.append(_flag("urgent", 15, m.group(0)))
+        flags.append(_flag("urgent", 20, m.group(0)))
 
     if m := _NO_SCREENING_RE.search(folded):
-        flags.append(_flag("no_screening", 20, m.group(0)))
+        flags.append(_flag("no_screening", 25, m.group(0)))
+
+    if m := _UPFRONT_WALLET_RE.search(folded):
+        flags.append(_flag("upfront_wallet_fee", 25, m.group(0)))
 
     sal_match = _SALARY_RE.search(folded)
     if sal_match and not _QUALIFICATION_RE.search(folded):
-        flags.append(_flag("high_salary_no_qualification", 15, sal_match.group(0)))
+        flags.append(_flag("high_salary_no_qualification", 20, sal_match.group(0)))
 
     if m := _DONE_BASE_RE.search(folded):
-        flags.append(_flag("done_base_visa", 30, m.group(0)))
+        flags.append(_flag("done_base_visa", 35, m.group(0)))
 
     role_match = _WOMEN_ROLE_RE.search(folded)
     app_match = _WOMEN_APPEARANCE_RE.search(folded)
     if role_match and app_match:
-        flags.append(_flag("women_good_looking", 25, f"{role_match.group(0)} / {app_match.group(0)}"))
+        flags.append(_flag("women_good_looking", 30, f"{role_match.group(0)} / {app_match.group(0)}"))
 
     if m := _DUNKI_RE.search(folded):
-        flags.append(_flag("dunki_game", 30, m.group(0)))
+        flags.append(_flag("dunki_game", 35, m.group(0)))
 
     if kind == "image" and phones:
         flags.append(_flag("flyer_with_number", 10, phones[0].get("raw", phones[0].get("value", ""))))
@@ -159,7 +171,25 @@ def evaluate_rules(
         flags.append(_flag(f"beoe_{status}", _BEOE_SIGNAL_WEIGHTS[status], f"BEOE status: {status}"))
 
     score = min(100, sum(f["weight"] for f in flags))
-    return {"score": score, "flags": flags}
+    scam_flags = [f for f in flags if not f["name"].startswith("beoe_")]
+    core_scam_flags = [f for f in scam_flags if f["name"] != "no_company_identity"]
+    scam_score = min(100, sum(f["weight"] for f in scam_flags))
+    has_severe = any(f["name"] in _SEVERE_SCAM_FLAGS for f in scam_flags)
+
+    if scam_score >= 45 or len(core_scam_flags) >= 3 or (has_severe and len(scam_flags) >= 2):
+        scam_level, scam_label = "LIKELY_SCAM", "Likely Scam"
+    elif scam_score >= 30 or len(core_scam_flags) >= 2:
+        scam_level, scam_label = "POSSIBLE_SCAM", "Possible Scam"
+    else:
+        scam_level, scam_label = "LOW", "Low Scam Signals"
+
+    scam_indicator = {
+        "level": scam_level,
+        "label": scam_label,
+        "scam_score": scam_score,
+        "reasons": [f["name"].replace("_", " ").title() for f in scam_flags],
+    }
+    return {"score": score, "flags": flags, "scam_indicator": scam_indicator}
 
 
 def score_record(record: dict[str, Any]) -> dict[str, Any]:
