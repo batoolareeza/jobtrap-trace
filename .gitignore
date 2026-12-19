@@ -8,5 +8,9 @@ data/records.jsonl
 data/manifest.jsonl
 data/synthetic/
 data/inbox/
+data/real/
+data/real_labelling.csv
+data/work/audit_log.jsonl
+data/work/cases/
 *.egg-info/
 .DS_Store

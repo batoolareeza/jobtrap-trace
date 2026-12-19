@@ -11,7 +11,10 @@ from .normalize import deobfuscate, normalize_text
 
 # +92 / 0092 / 92 / 0 then a 3xx mobile prefix then 7 digits, with loose separators
 MOBILE_RE = re.compile(
-    r"(?<!\d)(?:\+\s?92|0092|92|0)[\s\-.]*\(?(3\d{2})\)?[\s\-.]*(\d{3})[\s\-.]*(\d{4})(?!\d)"
+    r"(?<!\d)(?:\+\s?92|0092|92|0)[\s\-.]*\(?(3\d{2})\)?(?:[\s\-.]*\d){7}(?!\d)"
+)
+_OBFUSCATED_MOBILE_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?:\+\s?92|0092|92|[0Oo])[\s\-./,]*\(?3[0-9Oo]{2}\)?(?:[\s\-./,]*[0-9Oo]){7}(?![A-Za-z0-9])"
 )
 LANDLINE_RE = re.compile(
     r"(?<!\d)(?:\+\s?92|0092|92|0)[\s\-.]*\(?(21|22|41|42|51|52|55|61|81|91)\)?[\s\-.]*(\d{3,4})[\s\-.]?(\d{4})(?!\d)"
@@ -94,8 +97,19 @@ def extract_ibans(text: str):
     return out
 
 
+def _unmask_obfuscated_phones(text: str) -> str:
+    """Undo real-world 'O' -> '0' and '/' or ',' spacing tricks inside mobile-like spans."""
+    def _fix(m: re.Match) -> str:
+        s = m.group(0)
+        if sum(c.isdigit() for c in s) < 6:
+            return s
+        return re.sub(r"[Oo]", "0", s).replace("/", " ").replace(",", " ")
+    return _OBFUSCATED_MOBILE_RE.sub(_fix, text)
+
+
 def extract_phones(text: str, mask_spans=()):
     """Find phone numbers, tag the ones used for WhatsApp or a mobile wallet."""
+    text = _unmask_obfuscated_phones(text)
     found = []
     taken = list(mask_spans)
     for kind, regex in (("mobile", MOBILE_RE), ("landline", LANDLINE_RE)):
@@ -148,7 +162,7 @@ def extract_urls(text: str, email_spans=()):
 
 def extract_all(text: str) -> dict:
     """Run every extractor and also return a flat set of typed selectors for graph linking."""
-    text = deobfuscate(normalize_text(text))
+    text = _unmask_obfuscated_phones(deobfuscate(normalize_text(text)))
     ibans = extract_ibans(text)
     phones = extract_phones(text, mask_spans=[i["span"] for i in ibans])
     email_spans = [m.span() for m in EMAIL_RE.finditer(text)]

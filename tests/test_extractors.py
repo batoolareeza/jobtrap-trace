@@ -73,3 +73,18 @@ def test_urdu_label_between_two_numbers_belongs_to_the_second():
 def test_trailing_label_after_last_number_still_works():
     p = extract_phones("call 03991234567 (WhatsApp)")[0]
     assert p["whatsapp"]
+
+
+def test_real_olx_obfuscated_phone_numbers():
+    # Real OLX ads swap 0 -> O and insert slashes or commas to evade filters
+    a = extract_all("Whatsapp : O3O3 / 5O2 / 45 / 77")
+    assert a["phones"] and a["phones"][0]["value"] == "+923035024577"
+    assert a["phones"][0]["whatsapp"]
+
+    b = extract_all("WHATSAPP: +92 - 3O6 - 63, OO, 975")
+    assert b["phones"] and b["phones"][0]["value"] == "+923066300975"
+    assert b["phones"][0]["whatsapp"]
+
+    c = extract_all("WhatsApp: +92 - 3O7 - 65, 39, 5O3")
+    assert c["phones"] and c["phones"][0]["value"] == "+923076539503"
+    assert c["phones"][0]["whatsapp"]
