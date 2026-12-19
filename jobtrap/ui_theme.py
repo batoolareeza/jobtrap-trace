@@ -1009,12 +1009,12 @@ body { margin: 0; background: transparent; font-family: 'Inter', system-ui, sans
 </div>
 <script>
 const layers = [
-  { name: '1. Snapshot', mod: 'snapshot.py', bg: '#F4CFD3', side: 'left', desc: 'SHA-256 hashes raw ad text or flyer bytes.' },
-  { name: '2. OCR & Clues', mod: 'ocr.py + extractors.py', bg: '#DCF2CD', side: 'right', desc: 'Reads flyers & pulls phones, wallets, IBANs.' },
-  { name: '3. Rules & Scheme', mod: 'rules.py + schemes.py', bg: '#CFE8F7', side: 'left', desc: 'Scores 10 red flags & classifies scheme type.' },
-  { name: '4. BEOE Registry', mod: 'beoe.py', bg: '#F3EBC9', side: 'right', desc: 'Checks claimed licence numbers & names.' },
-  { name: '5. Graph & Guard', mod: 'graph.py + blob_guard.py', bg: '#D3CCF6', side: 'left', desc: 'Links operations & cuts giant-blob hubs.' },
-  { name: '6. Audit & STIX', mod: 'review.py + case_file.py', bg: '#F5D9CD', side: 'right', desc: 'Blurred review, audit log & STIX 2.1 export.' },
+  { name: '1. Artificial Urgency', mod: '24-Hour Pressure', bg: '#F4CFD3', side: 'left', desc: 'Flags "urgent departure" and "limited seats" hooks.' },
+  { name: '2. Masked Contacts', mod: 'Phone & WhatsApp', bg: '#DCF2CD', side: 'right', desc: 'Reads flyer numbers and de-obfuscates hidden digits.' },
+  { name: '3. Payment Clues', mod: 'Wallet & IBAN', bg: '#CFE8F7', side: 'left', desc: 'Extracts EasyPaisa, JazzCash, and bank account links.' },
+  { name: '4. Visa Traps', mod: 'Done Base / Dunki', bg: '#F3EBC9', side: 'right', desc: 'Spots "no interview, no IELTS" and smuggling terms.' },
+  { name: '5. Promoter Check', mod: 'BEOE Registry', bg: '#D3CCF6', side: 'left', desc: 'Checks claimed OEP licence numbers and agency names.' },
+  { name: '6. Network Links', mod: 'Shared Pattern', bg: '#F5D9CD', side: 'right', desc: 'Groups connected ads while filtering out generic hubs.' },
 ];
 
 const area = document.getElementById('area');
