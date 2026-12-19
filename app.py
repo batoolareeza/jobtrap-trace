@@ -321,8 +321,8 @@ def main() -> None:
     st.set_page_config(page_title="JobTrap Trace — Scam Triage & Operation Review", layout="wide")
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
     components.html(SPARKLE_CURSOR_SCRIPT, height=0)
-    components.html(HERO_SHOWCASE_HTML, height=342)
-    components.html(EXPLODED_PIPELINE_HTML, height=422)
+    components.html(HERO_SHOWCASE_HTML, height=420)
+    components.html(EXPLODED_PIPELINE_HTML, height=520)
 
     with st.sidebar:
         available_dirs = [str(p) for p in [Path("data/real"), Path("data/work")] if (p / "records.jsonl").exists()]

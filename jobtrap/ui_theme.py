@@ -23,6 +23,23 @@ CUSTOM_CSS = """
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
+/* Open edge-to-edge layout without cramped box margins */
+[data-testid="stHeader"] {
+  background: transparent !important;
+}
+
+.block-container {
+  padding-top: 0.4rem !important;
+  padding-left: 2.2rem !important;
+  padding-right: 2.2rem !important;
+  max-width: 1360px !important;
+}
+
+[data-testid="stIFrame"], iframe {
+  border: none !important;
+  background: transparent !important;
+}
+
 h1, h2, h3, .jt-serif {
   font-family: 'Cormorant Garamond', Georgia, serif !important;
   letter-spacing: -0.01em;
@@ -198,26 +215,20 @@ h1, h2, h3, .jt-serif {
   background: linear-gradient(90deg, #7A1C3E, #C88A2E);
 }
 
-/* Whimsical pastel-gradient border & corner charms for the Check Ad / Upload / URL zone */
+/* Open editorial header + whimsical pastel borders on the paste/upload/URL inputs */
 .jt-workbench-banner {
   position: relative;
-  border: 2px solid transparent;
-  border-radius: 24px;
-  padding: 18px 22px 16px 22px;
-  margin: 0.25rem 0 0.9rem 0;
-  background:
-    linear-gradient(135deg, rgba(255, 253, 249, 0.96), rgba(250, 243, 236, 0.96)) padding-box,
-    linear-gradient(120deg, #F4CFD3, #C88A2E, #CFE8F7, #D3CCF6, #DCF2CD) border-box;
-  box-shadow: 0 10px 26px rgba(90, 18, 43, 0.08);
-  overflow: hidden;
+  padding: 6px 4px 12px 4px;
+  margin: 0.25rem 0 0.75rem 0;
+  border-bottom: 1px dashed rgba(90, 18, 43, 0.22);
 }
 
 .jt-workbench-banner::before {
   content: "✦";
   position: absolute;
-  top: 10px;
-  right: 16px;
-  font-size: 18px;
+  top: 4px;
+  right: 8px;
+  font-size: 19px;
   color: #C88A2E;
   animation: jtFloat 3.4s ease-in-out infinite;
 }
@@ -225,9 +236,9 @@ h1, h2, h3, .jt-serif {
 .jt-workbench-banner::after {
   content: "✧";
   position: absolute;
-  bottom: 10px;
-  right: 42px;
-  font-size: 15px;
+  top: 12px;
+  right: 34px;
+  font-size: 14px;
   color: #7A1C3E;
   animation: jtFloat 4.2s ease-in-out infinite reverse;
 }
@@ -351,16 +362,16 @@ body {
 }
 .hero {
   position: relative;
-  height: 328px;
-  border-radius: 26px;
-  background: radial-gradient(circle at 50% 25%, #751D3D 0%, #4A0E24 52%, #240612 100%);
+  height: 410px;
+  border-radius: 0 0 42px 42px;
+  background: linear-gradient(180deg, #350817 0%, #5A122B 58%, rgba(250, 247, 242, 0.0) 100%);
   color: #FAF7F2;
-  overflow: hidden;
-  padding: 20px 26px 22px 26px;
-  box-shadow: 0 18px 40px rgba(36, 6, 18, 0.24);
+  overflow: visible;
+  padding: 18px 28px 18px 28px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 16px;
 }
 #netCanvas {
   position: absolute;
@@ -406,13 +417,13 @@ body {
 .ba-wrap {
   position: relative;
   z-index: 3;
-  width: min(900px, 100%);
-  height: 206px;
-  margin: 4px auto 0 auto;
-  border-radius: 20px;
+  width: min(980px, 100%);
+  height: 224px;
+  margin: 0 auto;
+  border-radius: 24px;
   overflow: hidden;
-  border: 1px solid rgba(250, 247, 242, 0.24);
-  box-shadow: 0 14px 32px rgba(12, 2, 6, 0.42);
+  border: 1px solid rgba(250, 247, 242, 0.22);
+  box-shadow: 0 22px 48px rgba(36, 6, 18, 0.22);
   cursor: ew-resize;
   user-select: none;
 }
@@ -897,20 +908,12 @@ EXPLODED_PIPELINE_HTML = """<!doctype html>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap');
 * { box-sizing: border-box; }
-body { margin: 0; background: transparent; font-family: 'Inter', system-ui, sans-serif; overflow: hidden; }
+body { margin: 0; background: transparent; font-family: 'Inter', system-ui, sans-serif; overflow: visible; }
 .stage {
   position: relative;
-  height: 410px;
-  border-radius: 24px;
-  background: linear-gradient(135deg, #FFFDF9 0%, #F5EEE5 100%);
-  border: 2px solid transparent;
-  background-image:
-    linear-gradient(135deg, #FFFDF9 0%, #F5EEE5 100%),
-    linear-gradient(120deg, #F4CFD3, #C88A2E, #CFE8F7, #D3CCF6);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  padding: 18px 24px;
-  box-shadow: 0 12px 28px rgba(53, 8, 23, 0.08);
+  height: 510px;
+  background: transparent;
+  padding: 6px 12px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -924,14 +927,14 @@ body { margin: 0; background: transparent; font-family: 'Inter', system-ui, sans
 }
 .head h2 {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 26px;
+  font-size: 32px;
   margin: 0;
   color: #350817;
 }
 .phase-pill {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
-  padding: 5px 14px;
+  padding: 6px 16px;
   border-radius: 999px;
   background: #5A122B;
   color: #FAF7F2;
@@ -943,41 +946,41 @@ body { margin: 0; background: transparent; font-family: 'Inter', system-ui, sans
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 6px 0;
+  margin: 4px 0;
 }
 .layer {
   position: absolute;
-  width: 290px;
-  height: 46px;
-  border-radius: 14px;
+  width: 310px;
+  height: 48px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px;
-  font-size: 12.5px;
+  padding: 0 18px;
+  font-size: 13px;
   font-weight: 600;
   color: #1F171A;
-  box-shadow: 0 10px 22px rgba(53, 8, 23, 0.14);
-  border: 1px solid rgba(31, 23, 26, 0.12);
+  box-shadow: 0 14px 28px rgba(53, 8, 23, 0.14);
   transition: transform 0.12s linear, box-shadow 0.2s ease;
 }
 .layer code {
   font-size: 11px;
-  background: rgba(255, 255, 255, 0.65);
-  padding: 2px 7px;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 3px 8px;
   border-radius: 999px;
 }
 .callout {
   position: absolute;
-  width: 230px;
-  font-size: 11.5px;
-  line-height: 1.35;
-  color: #463A3F;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px dashed rgba(90, 18, 43, 0.32);
-  border-radius: 12px;
-  padding: 6px 10px;
+  width: 245px;
+  font-size: 12px;
+  line-height: 1.38;
+  color: #3D3135;
+  background: rgba(255, 253, 249, 0.88);
+  border-left: 3px solid #C88A2E;
+  border-radius: 10px;
+  padding: 7px 12px;
   pointer-events: none;
+  box-shadow: 0 8px 20px rgba(53, 8, 23, 0.08);
   transition: opacity 0.15s linear, transform 0.15s linear;
 }
 .callout strong { color: #5A122B; }
@@ -985,8 +988,11 @@ body { margin: 0; background: transparent; font-family: 'Inter', system-ui, sans
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12px;
-  color: #463A3F;
+  max-width: 520px;
+  margin: 0 auto;
+  width: 100%;
+  font-size: 11.5px;
+  color: #6A5D62;
 }
 input[type=range] {
   flex: 1;
@@ -998,8 +1004,8 @@ input[type=range] {
 <body>
 <div class="stage" id="stage">
   <div class="head">
-    <h2>Exploded Architecture &mdash; Scroll to Break Apart &amp; Reassemble</h2>
-    <span class="phase-pill" id="phasePill">Assembled Stack (0%)</span>
+    <h2>Exploded Pipeline &mdash; Breaks Apart as You Scroll</h2>
+    <span class="phase-pill" id="phasePill">Assembled Stack</span>
   </div>
   <div class="canvas-area" id="area"></div>
   <div class="controls">
@@ -1054,13 +1060,13 @@ function renderProgress(pct) {
   const centerOffset = (layers.length - 1) / 2;
   layerEls.forEach(({ el, note, l, idx }) => {
     const rel = idx - centerOffset;
-    const spreadY = rel * (7 + explode * 39);
-    const shiftX = explode * (l.side === 'left' ? -72 : 72);
-    const rot = explode * (l.side === 'left' ? -2.2 : 2.2);
+    const spreadY = rel * (7 + explode * 54);
+    const shiftX = explode * (l.side === 'left' ? -115 : 115);
+    const rot = explode * (l.side === 'left' ? -3.0 : 3.0);
     el.style.transform = `translate(${shiftX}px, ${spreadY}px) rotate(${rot}deg) scale(${1 - (1 - explode) * idx * 0.012})`;
 
-    const noteX = l.side === 'left' ? -295 : 295;
-    note.style.opacity = Math.max(0, (explode - 0.18) / 0.82).toFixed(2);
+    const noteX = l.side === 'left' ? -365 : 365;
+    note.style.opacity = Math.max(0, (explode - 0.14) / 0.86).toFixed(2);
     note.style.transform = `translate(${noteX}px, ${spreadY}px)`;
   });
 }
@@ -1075,7 +1081,6 @@ function bindParentScroll() {
     if (!iframeEl) return;
     const rect = iframeEl.getBoundingClientRect();
     const vh = win.innerHeight || doc.documentElement.clientHeight || 800;
-    // Scroll down toward the Check Workbench: 0% at rest -> 50% exploded in mid-view -> 100% sealed as you reach the check area
     const startY = vh * 0.72;
     const endY = -rect.height * 0.35;
     const raw = ((startY - rect.top) / Math.max(1, startY - endY)) * 100;
@@ -1083,7 +1088,6 @@ function bindParentScroll() {
     scrub.value = String(Math.round(clamped));
     renderProgress(clamped);
   };
-  // Capture-phase scroll listener catches Streamlit's internal scroll containers (stMain / stAppViewContainer)
   doc.addEventListener('scroll', onScroll, {passive: true, capture: true});
   win.addEventListener('scroll', onScroll, {passive: true});
   win.addEventListener('resize', onScroll, {passive: true});
