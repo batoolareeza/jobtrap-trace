@@ -1035,7 +1035,7 @@ const layerEls = layers.map((l, idx) => {
 });
 
 function renderProgress(pct) {
-  const explode = pct <= 50 ? (pct / 50) : (1 - (pct - 50) / 50);
+  const explode = Math.max(0, Math.min(1, pct / 100));
   const vw = area.clientWidth || window.innerWidth || 900;
   const mobile = vw < 780;
   const centerOffset = (layers.length - 1) / 2;
@@ -1063,8 +1063,8 @@ function bindParentScroll() {
     if (!iframeEl) return;
     const rect = iframeEl.getBoundingClientRect();
     const vh = win.innerHeight || doc.documentElement.clientHeight || 800;
-    const startY = vh * 0.72;
-    const endY = -rect.height * 0.35;
+    const startY = vh * 0.78;
+    const endY = vh * 0.18;
     const raw = ((startY - rect.top) / Math.max(1, startY - endY)) * 100;
     renderProgress(Math.max(0, Math.min(100, raw)));
   };
