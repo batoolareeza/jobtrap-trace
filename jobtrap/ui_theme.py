@@ -351,12 +351,12 @@ body {
 }
 .hero {
   position: relative;
-  height: 540px;
+  height: 328px;
   border-radius: 26px;
   background: radial-gradient(circle at 50% 25%, #751D3D 0%, #4A0E24 52%, #240612 100%);
   color: #FAF7F2;
   overflow: hidden;
-  padding: 20px 26px 14px 26px;
+  padding: 20px 26px 22px 26px;
   box-shadow: 0 18px 40px rgba(36, 6, 18, 0.24);
   display: flex;
   flex-direction: column;
@@ -406,9 +406,9 @@ body {
 .ba-wrap {
   position: relative;
   z-index: 3;
-  width: min(860px, 100%);
-  height: 186px;
-  margin: 6px auto 4px auto;
+  width: min(900px, 100%);
+  height: 206px;
+  margin: 4px auto 0 auto;
   border-radius: 20px;
   overflow: hidden;
   border: 1px solid rgba(250, 247, 242, 0.24);
@@ -628,14 +628,6 @@ body {
     </div>
 
     <div class="ba-divider" id="baDivider"><div class="ba-handle">&#8596;</div></div>
-  </div>
-
-  <div class="deck">
-    <div class="mini-card" data-tab="0" data-mode="Fetch Public URL" data-anchor="jt-triage"><div class="badge">&#8599;</div><h3>Live Link &amp; Ad Triage</h3><p>Check suspicious links, WhatsApp posts, or Urdu/Roman Urdu listings.</p></div>
-    <div class="mini-card" data-tab="0" data-mode="Upload Flyer Image" data-anchor="jt-triage"><div class="badge">&#8599;</div><h3>Flyer OCR &amp; pHash</h3><p>Read numbers printed on flyer images and catch recycled templates.</p></div>
-    <div class="mini-card" data-tab="0" data-mode="Paste Ad Text" data-anchor="jt-triage"><div class="badge">&#8599;</div><h3>BEOE &amp; Red Flags</h3><p>Cross-check OEP numbers and match deceptive recruitment phrases.</p></div>
-    <div class="mini-card" data-tab="1" data-anchor="jt-operations"><div class="badge">&#8599;</div><h3>Selector Graph</h3><p>Link ads via phones, EasyPaisa, JazzCash, IBANs &amp; cut giant blobs.</p></div>
-    <div class="mini-card" data-tab="1" data-anchor="jt-case-export"><div class="badge">&#8599;</div><h3>STIX Case Files</h3><p>Blurred safe review, human audit log &amp; HTML / JSON / STIX 2.1 export.</p></div>
   </div>
 </div>
 <script>
@@ -1078,19 +1070,28 @@ scrub.addEventListener('input', () => renderProgress(parseFloat(scrub.value)));
 function bindParentScroll() {
   let win = window, doc = document;
   try { win = window.parent; doc = window.parent.document; } catch (e) {}
-  const scrollTarget = doc.querySelector('[data-testid="stAppViewContainer"]') || doc.documentElement;
   const onScroll = () => {
     const iframeEl = window.frameElement;
     if (!iframeEl) return;
     const rect = iframeEl.getBoundingClientRect();
-    const vh = win.innerHeight || 800;
-    const raw = ((vh * 0.82 - rect.top) / (vh * 0.95)) * 100;
+    const vh = win.innerHeight || doc.documentElement.clientHeight || 800;
+    // Scroll down toward the Check Workbench: 0% at rest -> 50% exploded in mid-view -> 100% sealed as you reach the check area
+    const startY = vh * 0.72;
+    const endY = -rect.height * 0.35;
+    const raw = ((startY - rect.top) / Math.max(1, startY - endY)) * 100;
     const clamped = Math.max(0, Math.min(100, raw));
     scrub.value = String(Math.round(clamped));
     renderProgress(clamped);
   };
-  scrollTarget.addEventListener('scroll', onScroll, {passive: true});
+  // Capture-phase scroll listener catches Streamlit's internal scroll containers (stMain / stAppViewContainer)
+  doc.addEventListener('scroll', onScroll, {passive: true, capture: true});
   win.addEventListener('scroll', onScroll, {passive: true});
+  win.addEventListener('resize', onScroll, {passive: true});
+  let el = window.frameElement;
+  while (el) {
+    el.addEventListener('scroll', onScroll, {passive: true});
+    el = el.parentElement;
+  }
   onScroll();
 }
 

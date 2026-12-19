@@ -31,7 +31,6 @@ from jobtrap.ui_theme import (
     EXPLODED_PIPELINE_HTML,
     HERO_SHOWCASE_HTML,
     SPARKLE_CURSOR_SCRIPT,
-    feature_cards_html,
     render_clue_pills_html,
     render_highlighted_text_html,
     render_operation_graph_html,
@@ -322,8 +321,7 @@ def main() -> None:
     st.set_page_config(page_title="JobTrap Trace — Scam Triage & Operation Review", layout="wide")
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
     components.html(SPARKLE_CURSOR_SCRIPT, height=0)
-    components.html(HERO_SHOWCASE_HTML, height=552)
-    st.markdown(feature_cards_html(), unsafe_allow_html=True)
+    components.html(HERO_SHOWCASE_HTML, height=342)
     components.html(EXPLODED_PIPELINE_HTML, height=422)
 
     with st.sidebar:
