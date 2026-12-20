@@ -49,8 +49,31 @@ All machine-run evaluation numbers below come directly from recorded runs in thi
 
 ---
 
-## 4. Remaining Human-Performed Evaluation Steps (Areeza & Ain)
-- **Hand-labelled real test set (`scripts/train_and_eval.py --real-csv` / Colab last cell):** *[Pending human labels in `data/real_labelling.csv`]*
-- **Inter-annotator agreement (`scripts/agreement.py`):** *[Pending independent `label_1` & `label_2` → Cohen's $\kappa$]*
+## 4. Real Collected Dataset Evaluation (`n = 51` Public Ads; Single-Rater `label_1`, `n = 40` Binary Rows)
+Single-rater hand annotation (`label_1` in `data/real_labelling.csv`) tagged all `51` collected Pakistani & regional ads (`23` High Risk `1`, `17` Safe/Low Risk `0`, `11` Uncertain `?`). Binary evaluation excludes the `11` `?` rows (`n = 40`).
+
+### Model & Rule Comparison on Real Ads (`label_1`, `n = 40`)
+| Method | Precision | Recall | F1 | Accuracy | ROC-AUC | Confusion (`TP/FP/FN/TN`) |
+|---|---:|---:|---:|---:|---:|---:|
+| Rule Scorer (`risk_score >= 50`) | 0.5385 | 0.3043 | 0.3889 | 0.4500 | 0.4744 | `7 / 6 / 16 / 11` |
+| Rule Scorer (`risk_score >= 35`) | 0.5652 | 0.5652 | 0.5652 | 0.5000 | 0.4744 | `13 / 10 / 10 / 7` |
+| Synthetic TF-IDF LogReg (`data/work/model_eval.json`) | 0.5946 | **0.9565** | **0.7333** | **0.6000** | **0.6061** | `22 / 15 / 1 / 2` |
+| Synthetic TF-IDF XGBoost | 0.5405 | 0.8696 | 0.6667 | 0.5000 | 0.4974 | `20 / 17 / 3 / 0` |
+| Synthetic TF-IDF Small FFNN | 0.5769 | 0.6522 | 0.6122 | 0.5250 | 0.5652 | `15 / 11 / 8 / 6` |
+| **Synthetic TF-IDF Ensemble** | **0.5833** | **0.9130** | **0.7119** | **0.5750** | 0.5396 | `21 / 15 / 2 / 2` |
+| **EMSCAD + Weak Bundle (`trained_ensemble.pkl`)** | **0.5833** | **0.9130** | **0.7119** | **0.5750** | 0.3926 | `21 / 15 / 2 / 2` |
+
+> **Domain-Shift Observation:** Zero-shot ML classifiers trained on synthetic/weak labels achieve high recall (`0.9130`) on real ads (`21/23` risky ads caught) but over-flag legitimate overseas job postings (`FP = 15`) that share surface keywords (`WhatsApp`, `SAR`, `Saudi Arabia`, `OEP`). Conversely, strict rule thresholding (`risk_score >= 50`) controls false positives (`TN = 11`) while missing subtle multi-channel scams (`FN = 16`).
+
+### Real Collected Graph & Giant-Blob Guard (`n = 51` Ads, `data/real/`)
+- **Connected Component Groups:** `39` before -> **`45`** after Giant-Blob Guard (`threshold = 0.70`)
+- **Largest-Component Share:** `15.69%` (`0.1569`) before -> **`5.88%`** (`0.0588`) after
+- **Edges:** `77` total, **`7`** weak bridge edges deactivated (shared URL shortener hub down-weighted to `0.25`)
+- **Exported Case Files:** `5` multi-ad candidate operation packages (`JSON` + `HTML` + `STIX 2.1`)
+
+---
+
+## 5. Deferred / Unmeasured Human Evaluation Items
+- **Inter-annotator agreement (`scripts/agreement.py`):** Deferred — `label_1` (`51/51`) was completed by one rater; `label_2` was omitted, so Cohen's $\kappa$ is not computed rather than fabricated.
 - **Precision of flagged ads (human audit sample in Streamlit Investigator Mode):** *[Pending `confirmed / reviewed` count]*
 - **Speed & usefulness test (manual case assembly vs JobTrap Trace):** *[Pending timed comparison]*
