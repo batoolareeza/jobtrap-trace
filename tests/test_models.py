@@ -2,9 +2,12 @@ import numpy as np
 
 from jobtrap.models import (
     evaluate_binary,
+    load_model_bundle,
     majority_vote,
     make_tfidf_features,
+    predict_masked_text,
     predict_proba_models,
+    save_model_bundle,
     train_tabular_models,
 )
 
@@ -39,3 +42,20 @@ def test_models_train_predict_majority_vote_and_evaluate():
     assert metrics["f1"] >= 0.9
     assert metrics["roc_auc"] >= 0.95
     assert metrics["tp"] + metrics["fp"] + metrics["fn"] + metrics["tn"] == len(labels)
+
+
+def test_save_and_predict_model_bundle(tmp_path):
+    texts = [
+        "urgent dubai done base visa no interview whatsapp <PHONE>",
+        "dunki game guaranteed hundi after arrival <PHONE>",
+        "licensed oep experience degree required interview <EMAIL>",
+        "software engineer bachelor degree 3 years experience <EMAIL>",
+    ] * 4
+    y = np.array([1, 1, 0, 0] * 4)
+    vec, X, _ = make_tfidf_features(texts, max_features=200)
+    models = train_tabular_models(X, y, random_state=7)
+    bundle_path = tmp_path / "bundle.pkl"
+    save_model_bundle(bundle_path, vec, models, meta={"rows": len(y)})
+    loaded = load_model_bundle(bundle_path)
+    out = predict_masked_text(loaded, "urgent done base visa no interview <PHONE>")
+    assert out["pred"] == 1 and out["probability"] > 0.5

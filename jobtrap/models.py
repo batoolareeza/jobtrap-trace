@@ -6,8 +6,10 @@ Precomputed BAAI/bge-m3 embeddings or DistilBERT probabilities from Colab plug
 straight into the same training and majority-vote API.
 """
 import math
+import pickle
 import re
 from collections import Counter
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -140,12 +142,15 @@ class SmallFFNN:
         m = [np.zeros_like(p) for p in params]
         v = [np.zeros_like(p) for p in params]
         reg = 1e-4
+        pos = max(1.0, float((y == 1).sum()))
+        neg = max(1.0, float((y == 0).sum()))
+        weights = np.where(y == 1, n / (2.0 * pos), n / (2.0 * neg))
 
         for step in range(1, self.epochs + 1):
             z1 = X @ self.W1 + self.b1
             h1 = np.maximum(0.0, z1)
             p = _sigmoid(h1 @ self.W2 + self.b2)
-            dz2 = (p - y) / n
+            dz2 = weights * (p - y) / n
             dW2 = h1.T @ dz2 + reg * self.W2
             db2 = dz2.sum(axis=0, keepdims=True)
             dh1 = dz2 @ self.W2.T
@@ -267,4 +272,29 @@ def evaluate_binary(
         "fp": fp,
         "fn": fn,
         "tn": tn,
+    }
+
+
+def save_model_bundle(path: Path, vectorizer: TfidfEmbedder, models: dict[str, Any], meta: dict | None = None) -> None:
+    """Persist fitted TF-IDF vectorizer and ensemble classifiers for UI inference."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "wb") as f:
+        pickle.dump({"vectorizer": vectorizer, "models": models, "meta": meta or {}}, f)
+
+
+def load_model_bundle(path: Path) -> dict[str, Any]:
+    with open(Path(path), "rb") as f:
+        return pickle.load(f)
+
+
+def predict_masked_text(bundle: dict[str, Any], masked_text: str) -> dict[str, Any]:
+    """Run all models + majority vote on one masked ad string."""
+    X = bundle["vectorizer"].transform([masked_text])
+    probs = predict_proba_models(bundle["models"], X)
+    y_pred, y_prob = majority_vote(probs)
+    return {
+        "pred": int(y_pred[0]),
+        "probability": round(float(y_prob[0]), 4),
+        "per_model": {k: round(float(v[0]), 4) for k, v in probs.items()},
     }

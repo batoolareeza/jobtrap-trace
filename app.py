@@ -22,6 +22,7 @@ from jobtrap.blob_guard import apply_blob_guard
 from jobtrap.case_file import build_case_data, export_case_html, export_case_json, export_case_stix
 from jobtrap.collectors import WebPageCollector
 from jobtrap.graph import build_graph
+from jobtrap.models import load_model_bundle, predict_masked_text
 from jobtrap.review import (
     analyze_ad_text,
     analyze_uploaded_image,
@@ -36,6 +37,7 @@ from jobtrap.review import (
 )
 from jobtrap.rules import score_record
 from jobtrap.schemes import classify_record
+from jobtrap.weak_labels import mask_selectors
 from jobtrap.ui_theme import (
     CUSTOM_CSS,
     EXPLODED_PIPELINE_HTML,
@@ -51,6 +53,14 @@ from jobtrap.ui_theme import (
 
 DEFAULT_DATA_DIR = Path("data/work")
 DEFAULT_BEOE_CSV = Path("data/beoe_oep_sample.csv")
+DEFAULT_MODEL_BUNDLE = Path("data/work/trained_ensemble.pkl")
+
+
+@st.cache_resource
+def _cached_model_bundle():
+    if DEFAULT_MODEL_BUNDLE.exists():
+        return load_model_bundle(DEFAULT_MODEL_BUNDLE)
+    return None
 
 PRESETS = {
     "Done Base Visa (EN)": (
@@ -142,6 +152,11 @@ def _render_triage_result(rec: dict, data_dir: Path, existing_records: list[dict
     with col_gauge:
         st.markdown(render_risk_gauge_svg(score, scheme["type"], scheme["confidence"]), unsafe_allow_html=True)
         st.markdown(render_scam_indicator_html(scam_ind), unsafe_allow_html=True)
+        bundle = _cached_model_bundle()
+        if bundle is not None and rec.get("text"):
+            ml_out = predict_masked_text(bundle, mask_selectors(rec["text"]))
+            ml_pct = int(round(ml_out["probability"] * 100))
+            st.metric("Trained ML Ensemble", f"{ml_pct}% risk", help="Trained on JobTrap + 17.8k job postings (masked text)")
     with col_bars:
         st.write("**Signal Breakdown**")
         st.markdown(render_signal_bars_html(rec["risk"]["flags"]), unsafe_allow_html=True)

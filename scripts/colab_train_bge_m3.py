@@ -54,6 +54,7 @@ def main() -> None:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--train-csv", required=True)
+    ap.add_argument("--emscad-csv", default=None)
     ap.add_argument("--real-csv", default=None)
     ap.add_argument("--real-label-col", default="label_1")
     ap.add_argument("--out-dir", default="colab_out")
@@ -64,7 +65,14 @@ def main() -> None:
 
     rows = list(csv.DictReader(open(args.train_csv, encoding="utf-8")))
     texts = [r["masked_text"] for r in rows]
-    labels = np.array([int(r["weak_label"]) for r in rows], dtype=int)
+    labels = [int(r["weak_label"]) for r in rows]
+    if args.emscad_csv and Path(args.emscad_csv).exists():
+        from scripts.train_emscad import load_emscad
+
+        em_texts, em_y = load_emscad(Path(args.emscad_csv))
+        texts.extend(em_texts)
+        labels.extend(em_y.tolist())
+    labels = np.array(labels, dtype=int)
 
     tr_idx, te_idx = train_test_split(np.arange(len(texts)), test_size=0.2, random_state=42, stratify=labels)
     tr_texts = [texts[i] for i in tr_idx]
