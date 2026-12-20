@@ -84,6 +84,14 @@ Three reviewers audited 100% of candidate operation groups (`OP-001` through `OP
 
 ---
 
-## 6. Deferred / Optional Human Evaluation Items
+## 6. Speed & Completeness Comparison (Manual vs. JobTrap Trace)
+| Method | Time Measured | Completeness & Confidence |
+|---|---:|---|
+| **Manual Case Assembly (User-Timed Baseline)** | **~19 min** (`~1,140 s`) for 1 case | Incomplete certainty (*"still unsure if we linked all the numbers"*) |
+| **JobTrap Trace CLI Pipeline (`build_cases.py`, all 51 ads)** | **`5.5 s`** total (all `5` cases exported to JSON + HTML + STIX 2.1) | Deterministic 100% phone/WhatsApp/email/domain linking across all `51` ads (`~207×` faster than ~19 min manual) |
+| **JobTrap Trace UI Review (`audit_log.jsonl`, `OP-003`–`OP-045`)** | **`~24 s`/group** average (`17.2 min` for all `43` consecutive groups) | Interactive selector graph + click-to-download case bundle (`~47×` faster per group vs. ~19 min manual) |
+
+---
+
+## 7. Deferred Human Evaluation Item
 - **Inter-annotator agreement (`scripts/agreement.py`):** Deferred — `label_1` (`51/51`) was completed by one rater; `label_2` was omitted, so Cohen's $\kappa$ is not computed rather than fabricated.
-- **Controlled manual vs. JobTrap Trace stopwatch benchmark:** *[Pending explicit manual-baseline timing on one case assembly if needed alongside the observed `~24 s`/group Investigator review throughput above]*
