@@ -141,3 +141,25 @@ def test_security_ssrf_and_investigator_access():
     assert ok_good_key
     ok_local, _ = verify_investigator_access("", None, {"host": "localhost:8501"})
     assert ok_local
+
+
+def test_hero_claims_and_app_text_match_engine():
+    from streamlit.testing.v1 import AppTest
+
+    beoe = Path(__file__).resolve().parents[1] / "data" / "beoe_oep_sample.csv"
+    hero_ad = "URGENTTT Dubai! Done base visaaa, no interview. Whatsapp: O3O3 / 5O2 / 45 / 77"
+    res = analyze_ad_text(hero_ad, beoe_csv=beoe)
+    assert "phone:+923035024577" in res["extracted"]["selectors"]
+    assert f"Risk {res['risk']['score']} / 100" in HERO_SHOWCASE_HTML
+    conf_pct = int(round(res["scheme"]["confidence"] * 100))
+    assert f"{res['scheme']['type']} ({conf_pct}%)" in HERO_SHOWCASE_HTML
+    assert "69.7% &rarr; 6.5%" in HERO_SHOWCASE_HTML and "99.5%" in HERO_SHOWCASE_HTML
+
+    app_py = Path(__file__).resolve().parents[1] / "app.py"
+    src = app_py.read_text(encoding="utf-8")
+    assert "Download STIX 2.1" in src
+    assert "Download Case JSON" not in src and "Download Case HTML" not in src
+
+    at = AppTest.from_file(str(app_py), default_timeout=25).run()
+    assert not at.exception
+    assert not any("Dataset path" in (t.label or "") or "BEOE registry path" in (t.label or "") for t in at.text_input)

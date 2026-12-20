@@ -42,9 +42,9 @@ All machine-run evaluation numbers below come directly from recorded runs in thi
 |---|---:|---:|
 | Connected Component Groups | 174 | 276 |
 | Largest-Component Share | **69.67%** (`0.6967`) | **6.50%** (`0.0650`) |
-| Pairwise Linking Precision | 0.0898 (`FP = 52,496`) | **1.0000** (`FP = 0`) |
+| Pairwise Linking Precision | 0.0594 (`FP = 82,019`) | **0.9953** (`FP = 21`) |
 | Pairwise Linking Recall | 0.9094 | 0.7768 |
-| Pairwise Linking F1 | 0.1635 | **0.8744** |
+| Pairwise Linking F1 | 0.1115 | **0.8726** |
 | Deleted Records / Edges | 0 | **0** (`240` bridge edges deactivated, preserved) |
 
 ---

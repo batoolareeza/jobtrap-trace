@@ -622,11 +622,11 @@ body {
         <span class="ba-tag">After &middot; JobTrap Trace Output</span>
         <div class="ba-title">Linked Clues &amp; Clean Operation</div>
         <div class="ba-snippet">
-          Normalized: <strong>+923035024577</strong> &middot; Scheme: <strong>done_base_visa (77%)</strong><br>
-          Blob Guard: <strong>69.7% &rarr; 6.5%</strong> largest share &middot; Precision <strong>1.00</strong>
+          Normalized: <strong>+923035024577</strong> &middot; Scheme: <strong>done_base_visa (65%)</strong><br>
+          Blob Guard: <strong>69.7% &rarr; 6.5%</strong> largest share &middot; Precision <strong>99.5%</strong>
         </div>
         <div class="ba-chips">
-          <span class="ba-chip chip-bad">Risk 85 / 100</span>
+          <span class="ba-chip chip-bad">Risk 100 / 100</span>
           <span class="ba-chip chip-ok">BEOE Checked</span>
           <span class="ba-chip chip-gold">STIX 2.1 Ready</span>
         </div>
@@ -686,23 +686,43 @@ function resize() {
 resize();
 window.addEventListener('resize', resize);
 
-// Before/After draggable slider logic
+// Before/After draggable slider logic with smooth damped interpolation
 const baWrap = document.getElementById('baWrap');
 const baBefore = document.getElementById('baBefore');
 const baDivider = document.getElementById('baDivider');
-let dragging = false;
-function setSplit(pct) {
-  const clamped = Math.max(5, Math.min(95, pct));
-  baBefore.style.clipPath = `inset(0 ${100 - clamped}% 0 0)`;
-  baDivider.style.left = clamped + '%';
+let dragging = false, targetSplit = 50, currentSplit = 50, splitRaf = null;
+function applySplit(pct) {
+  baBefore.style.clipPath = `inset(0 ${(100 - pct).toFixed(2)}% 0 0)`;
+  baDivider.style.left = pct.toFixed(2) + '%';
 }
-baWrap.addEventListener('mousedown', (e) => { dragging = true; updateFromEvent(e); });
-window.addEventListener('mouseup', () => { dragging = false; });
-baWrap.addEventListener('mousemove', (e) => { if (dragging || e.buttons === 1) updateFromEvent(e); });
+function tickSplit() {
+  const diff = targetSplit - currentSplit;
+  if (Math.abs(diff) < 0.05) {
+    currentSplit = targetSplit;
+    applySplit(currentSplit);
+    splitRaf = null;
+    return;
+  }
+  currentSplit += diff * 0.24;
+  applySplit(currentSplit);
+  splitRaf = requestAnimationFrame(tickSplit);
+}
+function setSplit(pct) {
+  targetSplit = Math.max(5, Math.min(95, pct));
+  if (!splitRaf) splitRaf = requestAnimationFrame(tickSplit);
+}
+baWrap.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  if (baWrap.setPointerCapture) try { baWrap.setPointerCapture(e.pointerId); } catch (_) {}
+  updateFromClientX(e.clientX);
+});
+window.addEventListener('pointerup', () => { dragging = false; });
+baWrap.addEventListener('pointermove', (e) => {
+  if (dragging || e.buttons === 1) updateFromClientX(e.clientX);
+});
 baWrap.addEventListener('touchmove', (e) => {
   if (e.touches[0]) updateFromClientX(e.touches[0].clientX);
 }, {passive: true});
-function updateFromEvent(e) { updateFromClientX(e.clientX); }
 function updateFromClientX(cx) {
   const r = baWrap.getBoundingClientRect();
   setSplit(((cx - r.left) / Math.max(1, r.width)) * 100);
@@ -1039,8 +1059,8 @@ let targetProgress = 0;
 let currentProgress = 0;
 let animId = null;
 
-function easeOutCubic(t) {
-  return 1 - Math.pow(1 - t, 3);
+function easeInOutQuad(t) {
+  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 }
 
 function renderProgress(progress) {
@@ -1050,40 +1070,39 @@ function renderProgress(progress) {
   const centerOffset = (layers.length - 1) / 2;
 
   layerEls.forEach(({ el, note, l, idx }) => {
-    const stagger = idx * 0.045;
+    const stagger = idx * 0.04;
     const localRaw = Math.max(0, Math.min(1, (base - stagger) / (1 - stagger)));
-    const explode = easeOutCubic(localRaw);
+    const explode = easeInOutQuad(localRaw);
     const rel = idx - centerOffset;
     const spreadY = rel * (7 + explode * (mobile ? 56 : 52));
     const shiftX = mobile ? 0 : explode * (l.side === 'left' ? -105 : 105);
     const rot = mobile ? 0 : explode * (l.side === 'left' ? -2.8 : 2.8);
-    el.style.transform = `translate(${shiftX.toFixed(2)}px, ${spreadY.toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${(1 - (1 - explode) * idx * 0.012).toFixed(4)})`;
+    el.style.transform = `translate3d(${shiftX.toFixed(2)}px, ${spreadY.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${(1 - (1 - explode) * idx * 0.012).toFixed(4)})`;
 
     if (!mobile) {
       const noteX = l.side === 'left' ? -Math.min(355, vw * 0.34) : Math.min(355, vw * 0.34);
       note.style.opacity = Math.max(0, (explode - 0.16) / 0.84).toFixed(3);
-      note.style.transform = `translate(${noteX.toFixed(2)}px, ${spreadY.toFixed(2)}px)`;
+      note.style.transform = `translate3d(${noteX.toFixed(2)}px, ${spreadY.toFixed(2)}px, 0)`;
     }
   });
 }
 
 function stepAnimation() {
   const diff = targetProgress - currentProgress;
-  if (Math.abs(diff) < 0.0008) {
+  if (Math.abs(diff) < 0.0006) {
     currentProgress = targetProgress;
     renderProgress(currentProgress);
     animId = null;
     return;
   }
-  // Gentle eased interpolation so components glide apart slowly and smoothly
-  currentProgress += diff * 0.045;
+  // Smooth damped glide for both scroll-down breakdown and scroll-up rejoin
+  currentProgress += diff * 0.075;
   renderProgress(currentProgress);
   animId = requestAnimationFrame(stepAnimation);
 }
 
 function kickAnimation(nextTarget) {
-  // Glide smoothly forward on scroll down and rejoin smoothly when scrolling back up
-  if (Math.abs(nextTarget - targetProgress) > 0.0008) {
+  if (Math.abs(nextTarget - targetProgress) > 0.0006) {
     targetProgress = nextTarget;
     if (!animId) {
       animId = requestAnimationFrame(stepAnimation);
@@ -1096,16 +1115,29 @@ function bindParentScroll() {
   try { win = window.parent; doc = window.parent.document; } catch (e) {}
   let baselineTop = null;
 
+  const getScrollTop = () => {
+    const scroller = doc.querySelector('[data-testid="stAppViewContainer"], section.main, [data-testid="stMain"]');
+    const elTop = scroller ? scroller.scrollTop : 0;
+    const docTop = win.scrollY || doc.documentElement.scrollTop || doc.body.scrollTop || 0;
+    return Math.max(elTop, docTop);
+  };
+
   const onScroll = () => {
     const iframeEl = window.frameElement;
     if (!iframeEl) return;
     const rect = iframeEl.getBoundingClientRect();
     const vh = win.innerHeight || doc.documentElement.clientHeight || 800;
+    const scrollTop = getScrollTop();
+    if (scrollTop <= 8) {
+      baselineTop = Math.max(rect.top, 240);
+      kickAnimation(0);
+      return;
+    }
     if (baselineTop === null) {
       baselineTop = Math.max(rect.top, 240);
     }
     const scrolled = Math.max(0, baselineTop - rect.top);
-    const travel = Math.max(320, Math.min(460, vh * 0.45));
+    const travel = Math.max(260, Math.min(400, vh * 0.42));
     kickAnimation(Math.max(0, Math.min(1, scrolled / travel)));
   };
 
