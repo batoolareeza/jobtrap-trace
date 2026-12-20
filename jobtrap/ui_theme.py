@@ -1005,7 +1005,7 @@ body { margin: 0; background: transparent; font-family: 'Inter', system-ui, sans
 }
 .callout {
   position: absolute;
-  width: 235px;
+  width: 215px;
   font-size: 11.5px;
   line-height: 1.35;
   color: #3D3135;
@@ -1080,7 +1080,7 @@ function renderProgress(progress) {
     el.style.transform = `translate3d(${shiftX.toFixed(2)}px, ${spreadY.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${(1 - (1 - explode) * idx * 0.012).toFixed(4)})`;
 
     if (!mobile) {
-      const noteX = l.side === 'left' ? -Math.min(355, vw * 0.34) : Math.min(355, vw * 0.34);
+      const noteX = (l.side === 'left' ? -1 : 1) * Math.min(388, Math.max(290, vw * 0.365));
       note.style.opacity = Math.max(0, (explode - 0.16) / 0.84).toFixed(3);
       note.style.transform = `translate3d(${noteX.toFixed(2)}px, ${spreadY.toFixed(2)}px, 0)`;
     }
@@ -1115,29 +1115,29 @@ function bindParentScroll() {
   try { win = window.parent; doc = window.parent.document; } catch (e) {}
   let baselineTop = null;
 
-  const getScrollTop = () => {
-    const scroller = doc.querySelector('[data-testid="stAppViewContainer"], section.main, [data-testid="stMain"]');
-    const elTop = scroller ? scroller.scrollTop : 0;
-    const docTop = win.scrollY || doc.documentElement.scrollTop || doc.body.scrollTop || 0;
-    return Math.max(elTop, docTop);
+  const getMaxScrollTop = () => {
+    let maxTop = win.scrollY || (doc.documentElement && doc.documentElement.scrollTop) || (doc.body && doc.body.scrollTop) || 0;
+    let cur = window.frameElement;
+    while (cur) {
+      if (cur.scrollTop && cur.scrollTop > maxTop) maxTop = cur.scrollTop;
+      cur = cur.parentElement;
+    }
+    return maxTop;
   };
 
   const onScroll = () => {
     const iframeEl = window.frameElement;
     if (!iframeEl) return;
     const rect = iframeEl.getBoundingClientRect();
-    const vh = win.innerHeight || doc.documentElement.clientHeight || 800;
-    const scrollTop = getScrollTop();
-    if (scrollTop <= 8) {
-      baselineTop = Math.max(rect.top, 240);
-      kickAnimation(0);
-      return;
+    const vh = win.innerHeight || (doc.documentElement && doc.documentElement.clientHeight) || 800;
+    const maxTop = getMaxScrollTop();
+    if (baselineTop === null || (maxTop === 0 && rect.top > 120)) {
+      baselineTop = rect.top;
+    } else if (rect.top > baselineTop) {
+      baselineTop = rect.top;
     }
-    if (baselineTop === null) {
-      baselineTop = Math.max(rect.top, 240);
-    }
-    const scrolled = Math.max(0, baselineTop - rect.top);
-    const travel = Math.max(260, Math.min(400, vh * 0.42));
+    const scrolled = Math.max(0, baselineTop - rect.top, maxTop > 0 ? maxTop * 0.9 : 0);
+    const travel = Math.max(240, Math.min(360, vh * 0.40));
     kickAnimation(Math.max(0, Math.min(1, scrolled / travel)));
   };
 
@@ -1150,6 +1150,8 @@ function bindParentScroll() {
     el = el.parentElement;
   }
   onScroll();
+  // Recalibrate once Streamlit finishes initial hero/CSS layout
+  setTimeout(onScroll, 250);
 }
 
 renderProgress(0);
