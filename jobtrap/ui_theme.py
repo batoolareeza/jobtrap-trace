@@ -1325,9 +1325,17 @@ document.getElementById('zout').onclick = () => {{ scale = Math.max(0.6, scale -
 document.getElementById('zreset').onclick = () => {{ scale = 1.0; panX = 0; panY = 0; nodes.forEach(n => n.pinned = false); layoutNodes(); }};
 
 let hover = null, dragNode = null, panning = false, lastX = 0, lastY = 0;
+let mx = 0, my = 0, smx = 0, smy = 0, inCanvas = false, darkAlpha = 0;
 function toWorld(cx, cy) {{
   return {{ x: (cx - W/2 - panX) / scale + W/2, y: (cy - H/2 - panY) / scale + H/2 }};
 }}
+
+canvas.addEventListener('mouseenter', (e) => {{
+  const r = canvas.getBoundingClientRect();
+  mx = smx = e.clientX - r.left; my = smy = e.clientY - r.top;
+  inCanvas = true;
+}});
+canvas.addEventListener('mouseleave', () => {{ inCanvas = false; hover = null; }});
 
 canvas.addEventListener('mousedown', (e) => {{
   const r = canvas.getBoundingClientRect();
@@ -1339,8 +1347,10 @@ canvas.addEventListener('mousedown', (e) => {{
 window.addEventListener('mouseup', () => {{ dragNode = null; panning = false; }});
 canvas.addEventListener('mousemove', (e) => {{
   const r = canvas.getBoundingClientRect();
+  mx = e.clientX - r.left; my = e.clientY - r.top;
+  inCanvas = true;
   if (dragNode) {{
-    const pt = toWorld(e.clientX - r.left, e.clientY - r.top);
+    const pt = toWorld(mx, my);
     dragNode.x = pt.x; dragNode.y = pt.y; dragNode.pinned = true;
     return;
   }}
@@ -1349,7 +1359,7 @@ canvas.addEventListener('mousemove', (e) => {{
     lastX = e.clientX; lastY = e.clientY;
     return;
   }}
-  const pt = toWorld(e.clientX - r.left, e.clientY - r.top);
+  const pt = toWorld(mx, my);
   hover = nodes.find(n => Math.hypot(n.x - pt.x, n.y - pt.y) < 18) || null;
   if (hover) {{
     const rel = data.edges.filter(ed => ed.source === hover.id || ed.target === hover.id);
@@ -1404,6 +1414,26 @@ function draw() {{
     }}
   }}
   ctx.restore();
+
+  // Subtle dimming + warm torchlight beam following the pointer inside the graph area
+  darkAlpha += ((inCanvas ? 0.48 : 0.0) - darkAlpha) * 0.12;
+  smx += (mx - smx) * 0.22;
+  smy += (my - smy) * 0.22;
+  if (darkAlpha > 0.01) {{
+    const beam = ctx.createRadialGradient(smx, smy, 42, smx, smy, 215);
+    beam.addColorStop(0, 'rgba(10, 2, 5, 0)');
+    beam.addColorStop(0.55, `rgba(10, 2, 5, ${{(darkAlpha * 0.52).toFixed(3)}})`);
+    beam.addColorStop(1, `rgba(10, 2, 5, ${{darkAlpha.toFixed(3)}})`);
+    ctx.fillStyle = beam;
+    ctx.fillRect(0, 0, W, H);
+
+    const warm = ctx.createRadialGradient(smx, smy, 2, smx, smy, 130);
+    warm.addColorStop(0, `rgba(247, 208, 138, ${{(darkAlpha * 0.30).toFixed(3)}})`);
+    warm.addColorStop(1, 'rgba(247, 208, 138, 0)');
+    ctx.fillStyle = warm;
+    ctx.fillRect(0, 0, W, H);
+  }}
+
   requestAnimationFrame(draw);
 }}
 draw();
