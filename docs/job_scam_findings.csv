@@ -1,0 +1,31 @@
+id,source_org,source_url,record_type,flag_category,flag_detail,published_example,platform_or_channel
+1,University of Delaware Career Center,https://www.udel.edu/students/career-center/job-posting-disclaimer/,documented_indicator,free_mail_address,Contact uses personal mail instead of company domain,JohnSmith@gmail.com vs JohnSmith@companyname.com (illustrative),email
+2,University of Delaware Career Center,https://www.udel.edu/students/career-center/job-posting-disclaimer/,documented_indicator,unsolicited_contact,Unsolicited email/text/phone call about a job,none,email;sms;phone
+3,University of Delaware Career Center,https://www.udel.edu/students/career-center/job-posting-disclaimer/,documented_indicator,poor_language,Multiple misspellings in posting or email,none,handshake;email
+4,Austin Community College Career Services,https://career.austincc.edu/resources/job-scam-alert/,documented_indicator,free_mail_address,Scammers use @gmail.com or @yahoo.com instead of official company email,none,email
+5,Austin Community College Career Services,https://career.austincc.edu/resources/job-scam-alert/,documented_indicator,impersonation,Scammers pose as real ACC departments or faculty/staff,none,student email
+6,Austin Community College Career Services,https://career.austincc.edu/resources/job-scam-alert/,documented_indicator,missing_company_name,Posting does not indicate the company name,none,handshake
+7,UIC (University of Illinois Chicago) scam alert PDF,https://files.webservices.illinois.edu/9093/scam824.pdf,reported_incident,impersonation,Sender pretended to be an Aetna representative,Aetna impersonation via gmail.com address,student email then text
+8,UIC (University of Illinois Chicago) scam alert PDF,https://files.webservices.illinois.edu/9093/scam824.pdf,reported_incident,free_mail_address,Initial contact used a gmail.com address,gmail.com,email
+9,UIC (University of Illinois Chicago) scam alert PDF,https://files.webservices.illinois.edu/9093/scam824.pdf,reported_incident,off_platform_move,Contact moved from email to text messages,none,sms
+10,UIC (University of Illinois Chicago) scam alert PDF,https://files.webservices.illinois.edu/9093/scam824.pdf,reported_incident,cheque_fraud,Victim asked to print and deposit checks and send photos of them,none,email;sms
+11,UIC (University of Illinois Chicago) scam alert PDF,https://files.webservices.illinois.edu/9093/scam824.pdf,documented_indicator,vague_description,Very vague job details or descriptions,none,email
+12,UIC (University of Illinois Chicago) scam alert PDF,https://files.webservices.illinois.edu/9093/scam824.pdf,documented_indicator,free_mail_address,Asks you to contact people at Hotmail or Gmail addresses,none,email
+13,Indiana University Kelley Career Services,https://careers.kelley.iu.edu/resources/fraudulent-job-postings-fake-companies/,documented_indicator,free_mail_address,Email domain of a free provider (gmail.com hotmail.com yahoo.com),none,email
+14,Indiana University Kelley Career Services,https://careers.kelley.iu.edu/resources/fraudulent-job-postings-fake-companies/,documented_indicator,domain_mismatch,Email domain does not match official organization website,none,email
+15,Indiana University Kelley Career Services,https://careers.kelley.iu.edu/resources/fraudulent-job-postings-fake-companies/,documented_indicator,phone_number_flag,Caller number shows as not available,none,phone
+16,Indiana University Kelley Career Services,https://careers.kelley.iu.edu/resources/fraudulent-job-postings-fake-companies/,documented_indicator,personal_info_request,Requests for personal information early,none,email
+17,Acara Solutions,https://acarasolutions.com/blog/job-seekers/job-scam-alert-how-to-spot-recruitment-fraud/,documented_indicator,free_mail_address,Personal Gmail or Yahoo address not matching company domain,none,email
+18,Acara Solutions,https://acarasolutions.com/blog/job-seekers/job-scam-alert-how-to-spot-recruitment-fraud/,documented_indicator,upfront_payment,Asked for money upfront,none,any
+19,Acara Solutions,https://acarasolutions.com/blog/job-seekers/job-scam-alert-how-to-spot-recruitment-fraud/,documented_indicator,ai_generated_text,Scammers use AI tools so postings look polished,none,any
+20,University of Toledo Rocket Career Center,https://www.utoledo.edu/career/students/Jobfraud.html,documented_indicator,free_mail_address,Employer uses @hotmail.com @gmail.com @live.com @yahoo.com,Company FedEx.com with Jonh@hotmail.com (illustrative),email
+21,University of Toledo Rocket Career Center,https://www.utoledo.edu/career/students/Jobfraud.html,documented_indicator,lookalike_domain,Domain slightly misspelled,mary@boarders.com vs mary@boardirs.com (illustrative),email
+22,Employbridge,https://www.employbridge.com/legal/beware-of-staffing-agency-recruitment-and-hiring-scams,documented_indicator,lookalike_domain,Fake emails or profiles with extra characters or non-.com URLs,none,email;social
+23,Employbridge,https://www.employbridge.com/legal/beware-of-staffing-agency-recruitment-and-hiring-scams,documented_indicator,upfront_payment,Payment requested for training equipment or processing,none,any
+24,Employbridge,https://www.employbridge.com/legal/beware-of-staffing-agency-recruitment-and-hiring-scams,documented_indicator,sensitive_info_request,Asks for SSN or bank information,none,any
+25,Trustaff,https://www.trustaff.com/job-fraud-notice,documented_indicator,free_mail_address,Real recruiters never use Outlook Yahoo or Gmail,none,email
+26,Trustaff,https://www.trustaff.com/job-fraud-notice,documented_indicator,impersonation,Imposters use company name and logo via ads and texts,none,job sites;sms;email
+27,CheckMyJobOffer,https://checkmyjoboffer.com/google-job-scam,documented_indicator,off_platform_move,Fake Google HR contacts via WhatsApp or Telegram,none,whatsapp;telegram
+28,CheckMyJobOffer,https://checkmyjoboffer.com/google-job-scam,documented_indicator,lookalike_domain,Fake domains such as google-careers.com or googlejobs.org,google-careers.com; googlejobs.org,email
+29,CheckMyJobOffer,https://checkmyjoboffer.com/google-job-scam,documented_indicator,upfront_payment,Fees for training equipment visa or activation,none,any
+30,CheckMyJobOffer,https://checkmyjoboffer.com/google-job-scam,documented_indicator,unlisted_role,Role not on the official careers site,none,any

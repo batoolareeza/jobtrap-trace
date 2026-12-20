@@ -92,6 +92,26 @@ _UPFRONT_WALLET_RE = re.compile(
     re.I,
 )
 
+_SENSITIVE_INFO_RE = re.compile(
+    r"\b(?:send\s+(?:your\s+)?(?:cnic|ssn|bank\s+(?:account|details|info))|"
+    r"social\s+security\s+number|ssn|bank\s+(?:account\s+number|routing|details)|"
+    r"atm\s+pin|credit\s+card\s+details|cnic\s+(?:front|back|copy|number))\b|"
+    r"(?:شناختی\s+کارڈ|بینک\s+اکاؤنٹ)",
+    re.I,
+)
+
+_CHEQUE_EQUIPMENT_RE = re.compile(
+    r"\b(?:deposit\s+(?:a\s+)?che(?:ck|que)s?|print\s+and\s+deposit|"
+    r"training\s+equipment|equipment\s+fee|activation\s+fee|starter\s+kit\s+fee|"
+    r"wire\s+transfer)\b",
+    re.I,
+)
+
+_SOCIAL_OR_SHORT_DOMAINS = {
+    "wa.me", "t.me", "bit.ly", "linktr.ee", "facebook.com", "fb.com", "fb.me",
+    "tiktok.com", "instagram.com", "youtube.com", "linkedin.com",
+}
+
 _BEOE_SIGNAL_WEIGHTS = {
     "licence_inactive": 25,
     "licence_claimed_not_in_list": 25,
@@ -99,11 +119,32 @@ _BEOE_SIGNAL_WEIGHTS = {
     "no_licence_claim": 10,
 }
 
-_SEVERE_SCAM_FLAGS = {"done_base_visa", "dunki_game", "women_good_looking", "upfront_wallet_fee"}
+_SEVERE_SCAM_FLAGS = {
+    "done_base_visa",
+    "dunki_game",
+    "women_good_looking",
+    "upfront_wallet_fee",
+    "cheque_or_equipment_fee",
+}
 
 
 def _flag(name: str, weight: int, snippet: str) -> dict[str, Any]:
     return {"name": name, "weight": weight, "snippet": snippet[:120].strip()}
+
+
+def _find_domain_mismatch(emails: list[dict], urls: list[dict]) -> str | None:
+    """Detect when a non-free email domain differs from listed corporate website domains."""
+    corp_emails = [e["domain"].lower() for e in emails if not e.get("free_provider") and e.get("domain")]
+    corp_urls = [
+        u["domain"].lower() for u in urls
+        if u.get("domain") and u["domain"].lower() not in _SOCIAL_OR_SHORT_DOMAINS
+    ]
+    if not corp_emails or not corp_urls:
+        return None
+    for ed in corp_emails:
+        if not any(ed == ud or ed.endswith("." + ud) or ud.endswith("." + ed) for ud in corp_urls):
+            return f"{ed} vs {corp_urls[0]}"
+    return None
 
 
 def _has_company_identity(folded: str, extracted: dict, beoe: dict | None) -> bool:
@@ -148,6 +189,15 @@ def evaluate_rules(
 
     if m := _UPFRONT_WALLET_RE.search(folded):
         flags.append(_flag("upfront_wallet_fee", 25, m.group(0)))
+
+    if m := _CHEQUE_EQUIPMENT_RE.search(folded):
+        flags.append(_flag("cheque_or_equipment_fee", 25, m.group(0)))
+
+    if m := _SENSITIVE_INFO_RE.search(folded):
+        flags.append(_flag("sensitive_info_request", 20, m.group(0)))
+
+    if mismatch := _find_domain_mismatch(emails, urls):
+        flags.append(_flag("domain_mismatch", 20, mismatch))
 
     sal_match = _SALARY_RE.search(folded)
     if sal_match and not _QUALIFICATION_RE.search(folded):

@@ -99,3 +99,17 @@ def test_scam_indicator_flags_free_email_plus_urgency_even_without_visa_terms():
     assert res["scam_indicator"]["level"] in {"POSSIBLE_SCAM", "LIKELY_SCAM"}
     assert "Free Email" in res["scam_indicator"]["reasons"]
     assert "Urgent" in res["scam_indicator"]["reasons"]
+
+
+def test_documented_indicators_domain_mismatch_sensitive_info_and_cheque_fee():
+    scam = _run(
+        "Visit https://www.google.com/careers and email hr@google-careers.org. "
+        "Send bank details and SSN, deposit check for training equipment."
+    )
+    names = _flag_names(scam)
+    assert {"domain_mismatch", "sensitive_info_request", "cheque_or_equipment_fee"} <= names
+    assert scam["scam_indicator"]["level"] == "LIKELY_SCAM"
+
+    # Matching corporate website + corporate email + social link must NOT trigger domain_mismatch
+    legit = _run("Apply at https://acme.com.pk or https://facebook.com/acme, email hr@acme.com.pk")
+    assert "domain_mismatch" not in _flag_names(legit)
