@@ -1082,8 +1082,8 @@ function stepAnimation() {
 }
 
 function kickAnimation(nextTarget) {
-  // Keep explosion monotonic once opened, gliding slowly toward the highest scrolled point
-  if (nextTarget > targetProgress) {
+  // Glide smoothly forward on scroll down and rejoin smoothly when scrolling back up
+  if (Math.abs(nextTarget - targetProgress) > 0.0008) {
     targetProgress = nextTarget;
     if (!animId) {
       animId = requestAnimationFrame(stepAnimation);
