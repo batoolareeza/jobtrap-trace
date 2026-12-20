@@ -32,3 +32,7 @@ def test_case_file_exports_json_html_and_valid_stix(tmp_path):
     assert bundle["type"] == "bundle"
     assert any(o["type"] == "report" for o in bundle["objects"])
     assert any(o["type"] == "indicator" for o in bundle["objects"])
+
+    pub_case = build_case_data(comps[0], {"ad1": r1}, review=None)
+    pub_stix = export_case_stix(pub_case)
+    assert "unreviewed" not in pub_stix

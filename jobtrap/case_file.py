@@ -165,12 +165,14 @@ def export_case_stix(case_data: dict[str, Any], out_path: Path | None = None) ->
         object_refs.append(obs_data.id)
 
     selectors_text = ", ".join(case_data["summary"]["selectors"]) or "none"
+    rev_status = (case_data.get("review") or {}).get("status")
+    rev_clause = f"Review={rev_status}, " if rev_status in {"confirmed", "rejected"} else ""
     note = Note(
         abstract=f"JobTrap Trace candidate group {case_data['group_id']}",
         content=(
             f"{case_data['disclaimer']} Ads={case_data['summary']['ad_count']}, "
             f"MaxRisk={case_data['summary']['max_risk_score']}, "
-            f"Review={case_data['review'].get('status')}, Selectors=[{selectors_text}]."
+            f"{rev_clause}Selectors=[{selectors_text}]."
         ),
         object_refs=[_PRODUCER_ID.id],
         created_by_ref=_PRODUCER_ID.id,

@@ -116,3 +116,28 @@ def test_render_image_bytes_blurs_by_default(tmp_path):
     blurred = render_image_bytes(img_path, blurred=True)
     clear = render_image_bytes(img_path, blurred=False)
     assert blurred != clear
+
+
+def test_security_ssrf_and_investigator_access():
+    from jobtrap.security import validate_public_url, verify_investigator_access
+
+    assert validate_public_url("https://example.com/jobs/1") == "https://example.com/jobs/1"
+    for bad in (
+        "file:///etc/passwd",
+        "http://localhost:8501",
+        "http://127.0.0.1/internal",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://10.0.0.5/secret",
+        "https://user:pass@example.com/",
+    ):
+        with pytest.raises(ValueError):
+            validate_public_url(bad)
+
+    ok_remote, _ = verify_investigator_access("", None, {"host": "jobtrap.streamlit.app"})
+    assert not ok_remote
+    ok_bad_key, _ = verify_investigator_access("wrong", "s3cr3t", {"host": "jobtrap.streamlit.app"})
+    assert not ok_bad_key
+    ok_good_key, _ = verify_investigator_access("s3cr3t", "s3cr3t", {"host": "jobtrap.streamlit.app"})
+    assert ok_good_key
+    ok_local, _ = verify_investigator_access("", None, {"host": "localhost:8501"})
+    assert ok_local

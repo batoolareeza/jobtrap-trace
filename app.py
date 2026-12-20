@@ -5,6 +5,7 @@ Run locally with:
 """
 import importlib
 import json
+import os
 from pathlib import Path
 
 import streamlit as st
@@ -17,6 +18,7 @@ import jobtrap.models as _models_mod
 import jobtrap.review as _review_mod
 import jobtrap.rules as _rules_mod
 import jobtrap.schemes as _schemes_mod
+import jobtrap.security as _security_mod
 import jobtrap.ui_theme as _ui_theme_mod
 import jobtrap.weak_labels as _weak_labels_mod
 
@@ -29,12 +31,13 @@ for _mod in (
     _blob_guard_mod,
     _case_file_mod,
     _review_mod,
+    _security_mod,
     _ui_theme_mod,
 ):
     importlib.reload(_mod)
 
 from jobtrap.blob_guard import apply_blob_guard
-from jobtrap.case_file import build_case_data, export_case_html, export_case_json, export_case_stix
+from jobtrap.case_file import build_case_data, export_case_stix
 from jobtrap.collectors import WebPageCollector
 from jobtrap.graph import build_graph
 from jobtrap.models import load_model_bundle, predict_masked_text
@@ -52,6 +55,7 @@ from jobtrap.review import (
 )
 from jobtrap.rules import score_record
 from jobtrap.schemes import classify_record
+from jobtrap.security import validate_public_url, verify_investigator_access
 from jobtrap.weak_labels import mask_selectors
 from jobtrap.ui_theme import (
     CUSTOM_CSS,
@@ -69,6 +73,24 @@ from jobtrap.ui_theme import (
 DEFAULT_DATA_DIR = Path("data/work")
 DEFAULT_BEOE_CSV = Path("data/beoe_oep_sample.csv")
 DEFAULT_MODEL_BUNDLE = Path("data/work/trained_ensemble.pkl")
+MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024
+
+
+def _get_investigator_key() -> str | None:
+    env_key = os.environ.get("JOBTRAP_INVESTIGATOR_KEY")
+    if env_key:
+        return env_key
+    try:
+        return str(st.secrets.get("JOBTRAP_INVESTIGATOR_KEY") or "") or None
+    except Exception:
+        return None
+
+
+def _request_headers() -> dict[str, str]:
+    try:
+        return {str(k): str(v) for k, v in st.context.headers.items()}
+    except Exception:
+        return {}
 
 
 @st.cache_resource
@@ -142,7 +164,12 @@ def _find_graph_matches(rec: dict, existing_records: list[dict]) -> list[dict]:
     return matches
 
 
-def _render_triage_result(rec: dict, data_dir: Path, existing_records: list[dict]) -> None:
+def _render_triage_result(
+    rec: dict,
+    data_dir: Path,
+    existing_records: list[dict],
+    investigator_mode: bool = False,
+) -> None:
     score = rec["risk"]["score"]
     scheme = rec["scheme"]
     beoe = rec.get("beoe") or {}
@@ -183,8 +210,14 @@ def _render_triage_result(rec: dict, data_dir: Path, existing_records: list[dict
     with col_clues:
         st.write("**Extracted Link Clues**")
         st.markdown(render_clue_pills_html(sels), unsafe_allow_html=True)
+        beoe_labels = {
+            "licensed_active": "Matched active OEP licence record",
+            "licence_claimed_not_in_list": "Licence claimed (not verified in loaded registry)",
+            "name_not_in_list": "Promoter name not verified in loaded registry",
+            "licence_expired": "Licence record expired or inactive",
+        }
         if beoe.get("licence_claims") or beoe.get("named_oeps"):
-            st.write("**BEOE Licence Signal:**", beoe)
+            st.caption(f"**Registry Check:** {beoe_labels.get(beoe.get('status'), 'Requires manual verification')}")
         matches = _find_graph_matches(rec, existing_records)
         if matches:
             st.warning(f"Linked to **{len(matches)}** existing ad(s) in the active dataset via shared selectors.")
@@ -192,12 +225,20 @@ def _render_triage_result(rec: dict, data_dir: Path, existing_records: list[dict
         else:
             st.caption("No existing ads in the dataset share these selectors yet.")
 
-    if st.button("Save Ad to Operation Graph", type="primary"):
-        append_record_jsonl(data_dir / "records.jsonl", rec)
-        st.success(f"Saved reference `{rec['ad_id']}` to the active operation graph.")
+    if investigator_mode:
+        if st.button("Save Ad to Operation Graph", type="primary"):
+            append_record_jsonl(data_dir / "records.jsonl", rec)
+            st.success(f"Saved reference `{rec['ad_id']}` to the active operation graph.")
+    else:
+        st.caption("Public read-only triage mode: authorize Investigator Mode to persist analyzed records.")
 
 
-def _render_live_check_tab(data_dir: Path, beoe_csv: Path, existing_records: list[dict]) -> None:
+def _render_live_check_tab(
+    data_dir: Path,
+    beoe_csv: Path,
+    existing_records: list[dict],
+    investigator_mode: bool = False,
+) -> None:
     st.markdown('<div id="jt-triage"></div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="jt-workbench-banner">'
@@ -225,30 +266,42 @@ def _render_live_check_tab(data_dir: Path, beoe_csv: Path, existing_records: lis
             "Job ad / post text (English, Roman Urdu, or Urdu)",
             key="ad_text_input",
             height=135,
+            max_chars=15000,
         )
         if st.button("Analyze Text", type="primary"):
-            st.session_state["last_triage"] = analyze_ad_text(ad_text, beoe_csv=beoe_csv)
+            if not (ad_text or "").strip():
+                st.warning("Enter job-posting text to analyze.")
+            else:
+                st.session_state["last_triage"] = analyze_ad_text(ad_text, beoe_csv=beoe_csv)
 
     elif mode == "Upload Flyer Image":
         up = st.file_uploader("Upload flyer (.png, .jpg, .jpeg, .webp)", type=["png", "jpg", "jpeg", "webp"])
         if up is not None and st.button("Run OCR & Analyze Flyer", type="primary"):
-            st.session_state["last_triage"] = analyze_uploaded_image(
-                up.getvalue(), up.name, data_dir=data_dir, beoe_csv=beoe_csv
-            )
+            raw_bytes = up.getvalue()
+            if len(raw_bytes) > MAX_IMAGE_UPLOAD_BYTES:
+                st.error("Uploaded file exceeds the 5 MB safety limit.")
+            else:
+                try:
+                    st.session_state["last_triage"] = analyze_uploaded_image(
+                        raw_bytes, "uploaded_flyer.png", data_dir=data_dir, beoe_csv=beoe_csv
+                    )
+                except Exception:
+                    st.error("Unable to process that image safely. Please check the file or paste the ad text instead.")
 
     else:
         url = st.text_input("Public job listing URL (https://...)", placeholder="https://www.olx.com.pk/item/...")
         if st.button("Fetch & Analyze URL", type="primary") and url.strip():
             try:
+                safe_url = validate_public_url(url.strip(), resolve_dns=True)
                 collector = WebPageCollector(data_dir, respect_robots=False)
-                entries = collector.collect(url.strip())
+                entries = collector.collect(safe_url)
                 raw_html = (data_dir / entries[0]["path"]).read_text(encoding="utf-8", errors="replace")
                 text = html_to_text(raw_html)
                 st.session_state["last_triage"] = analyze_ad_text(
-                    text, beoe_csv=beoe_csv, source=url.strip(), platform="web_page", sha256=entries[0]["sha256"]
+                    text, beoe_csv=beoe_csv, source=safe_url, platform="web_page", sha256=entries[0]["sha256"]
                 )
-            except ValueError:
-                st.error("Please enter a valid http:// or https:// web link.")
+            except (ValueError, PermissionError):
+                st.error("URL rejected: only accessible public http:// or https:// web pages are permitted.")
             except Exception:
                 st.error(
                     "Unable to retrieve that webpage directly (the site may block automated requests or require login). "
@@ -257,7 +310,7 @@ def _render_live_check_tab(data_dir: Path, beoe_csv: Path, existing_records: lis
 
     if "last_triage" in st.session_state:
         st.divider()
-        _render_triage_result(st.session_state["last_triage"], data_dir, existing_records)
+        _render_triage_result(st.session_state["last_triage"], data_dir, existing_records, investigator_mode=investigator_mode)
 
 
 def _render_operations_tab(
@@ -351,12 +404,19 @@ def _render_operations_tab(
             review=rev if investigator_mode else None,
             audit_log=[e for e in audit_entries if e["group_id"] == selected_gid] if investigator_mode else [],
         )
-        st.download_button("Download Case JSON", export_case_json(case_data), file_name=f"{selected_gid}.json")
-        st.download_button("Download Case HTML", export_case_html(case_data), file_name=f"{selected_gid}.html")
-        st.download_button("Download STIX 2.1", export_case_stix(case_data), file_name=f"{selected_gid}.stix.json")
+        st.download_button(
+            "Download STIX 2.1",
+            export_case_stix(case_data),
+            file_name=f"{selected_gid}.stix.json",
+            mime="application/stix+json",
+        )
 
     raw_paths = _manifest_paths(data_dir)
-    unblur_all = st.checkbox("Unblur flyer images (off by default for reviewer safety)", value=False)
+    unblur_all = (
+        st.checkbox("Unblur flyer images (off by default for reviewer safety)", value=False)
+        if investigator_mode
+        else False
+    )
     for aid in group["ad_ids"]:
         ad = ads_by_id[aid]
         risk = ad.get("risk") or {}
@@ -370,7 +430,7 @@ def _render_operations_tab(
                 if img_path.exists():
                     st.image(
                         render_image_bytes(img_path, blurred=not unblur_all),
-                        caption=f"{ad.get('original_file')} ({'blurred' if not unblur_all else 'unblurred'})",
+                        caption="Captured flyer preview (blurred)" if not unblur_all else "Captured flyer preview (unblurred)",
                     )
 
     if investigator_mode:
@@ -397,16 +457,23 @@ def main() -> None:
         data_dir = dataset_options[selected_label]
         beoe_csv = DEFAULT_BEOE_CSV
         threshold = st.slider("Link similarity threshold", min_value=0.1, max_value=0.95, value=0.70, step=0.05)
-        investigator_mode = st.checkbox("Investigator mode", value=False)
-        if investigator_mode:
-            data_dir = Path(st.text_input("Dataset path", value=str(data_dir)))
-            beoe_csv = Path(st.text_input("BEOE registry path", value=str(DEFAULT_BEOE_CSV)))
-        reviewer = st.text_input("Reviewer name", value="") if investigator_mode else ""
+        investigator_requested = st.checkbox("Investigator mode", value=False)
+        investigator_mode = False
+        reviewer = ""
+        if investigator_requested:
+            inv_key = _get_investigator_key()
+            passcode = st.text_input("Investigator access key", type="password") if inv_key else ""
+            allowed, auth_msg = verify_investigator_access(passcode, inv_key, _request_headers())
+            if allowed:
+                investigator_mode = True
+                reviewer = st.text_input("Reviewer name", value="")
+            else:
+                st.warning(auth_msg)
 
     records = _load_records(data_dir)
     tab_check, tab_ops = st.tabs(["1. Check Ad / Flyer / URL", "2. Linked Operations & Case Files"])
     with tab_check:
-        _render_live_check_tab(data_dir, beoe_csv, records)
+        _render_live_check_tab(data_dir, beoe_csv, records, investigator_mode=investigator_mode)
     with tab_ops:
         _render_operations_tab(data_dir, threshold, reviewer, records, investigator_mode=investigator_mode)
 

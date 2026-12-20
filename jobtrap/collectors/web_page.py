@@ -4,10 +4,12 @@ import time
 import urllib.robotparser
 from urllib.parse import urlparse
 
+from ..security import validate_public_url
 from ..snapshot import save_snapshot
 from .base import Collector
 
 USER_AGENT = "JobTrapTrace-student-research/0.1 (Air University NCSA semester project)"
+MAX_RESPONSE_BYTES = 2_000_000
 
 
 class WebPageCollector(Collector):
@@ -23,9 +25,20 @@ class WebPageCollector(Collector):
     @staticmethod
     def _default_fetch(url: str) -> bytes:
         import requests
-        r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=20)
-        r.raise_for_status()
-        return r.content
+        validate_public_url(url, resolve_dns=True)
+        with requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=20, stream=True) as r:
+            r.raise_for_status()
+            validate_public_url(r.url, resolve_dns=True)
+            chunks: list[bytes] = []
+            total = 0
+            for chunk in r.iter_content(chunk_size=65536):
+                if not chunk:
+                    continue
+                total += len(chunk)
+                if total > MAX_RESPONSE_BYTES:
+                    raise ValueError("Remote page exceeds maximum allowed size")
+                chunks.append(chunk)
+            return b"".join(chunks)
 
     def allowed(self, url: str) -> bool:
         if not self.respect_robots:
@@ -39,10 +52,9 @@ class WebPageCollector(Collector):
         return rp.can_fetch(USER_AGENT, url)
 
     def collect(self, url: str) -> list[dict]:
-        if urlparse(url).scheme not in ("http", "https"):
-            raise ValueError("only http and https URLs are allowed")
+        url = validate_public_url(url, resolve_dns=False)
         if not self.allowed(url):
-            raise PermissionError(f"robots.txt does not allow fetching {url}")
+            raise PermissionError("Target site policy does not allow automated fetching")
         wait = self.delay - (time.time() - self._last)
         if wait > 0:
             time.sleep(wait)
