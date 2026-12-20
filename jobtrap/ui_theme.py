@@ -973,7 +973,8 @@ body { margin: 0; background: transparent; font-family: 'Inter', system-ui, sans
   font-weight: 600;
   color: #1F171A;
   box-shadow: 0 14px 28px rgba(53, 8, 23, 0.14);
-  transition: transform 0.12s linear, box-shadow 0.2s ease;
+  will-change: transform;
+  transition: box-shadow 0.45s ease;
 }
 .layer code {
   font-size: 10.5px;
@@ -994,7 +995,7 @@ body { margin: 0; background: transparent; font-family: 'Inter', system-ui, sans
   padding: 6px 10px;
   pointer-events: none;
   box-shadow: 0 8px 20px rgba(53, 8, 23, 0.08);
-  transition: opacity 0.15s linear, transform 0.15s linear;
+  will-change: transform, opacity;
 }
 .callout strong { color: #5A122B; }
 @media (max-width: 780px) {
@@ -1034,43 +1035,83 @@ const layerEls = layers.map((l, idx) => {
   return { el, note, l, idx };
 });
 
-function renderProgress(pct) {
-  const explode = Math.max(0, Math.min(1, pct / 100));
+let targetProgress = 0;
+let currentProgress = 0;
+let animId = null;
+
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function renderProgress(progress) {
+  const base = Math.max(0, Math.min(1, progress));
   const vw = area.clientWidth || window.innerWidth || 900;
   const mobile = vw < 780;
   const centerOffset = (layers.length - 1) / 2;
 
   layerEls.forEach(({ el, note, l, idx }) => {
+    const stagger = idx * 0.045;
+    const localRaw = Math.max(0, Math.min(1, (base - stagger) / (1 - stagger)));
+    const explode = easeOutCubic(localRaw);
     const rel = idx - centerOffset;
     const spreadY = rel * (7 + explode * (mobile ? 56 : 52));
     const shiftX = mobile ? 0 : explode * (l.side === 'left' ? -105 : 105);
     const rot = mobile ? 0 : explode * (l.side === 'left' ? -2.8 : 2.8);
-    el.style.transform = `translate(${shiftX}px, ${spreadY}px) rotate(${rot}deg) scale(${1 - (1 - explode) * idx * 0.012})`;
+    el.style.transform = `translate(${shiftX.toFixed(2)}px, ${spreadY.toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${(1 - (1 - explode) * idx * 0.012).toFixed(4)})`;
 
     if (!mobile) {
       const noteX = l.side === 'left' ? -Math.min(355, vw * 0.34) : Math.min(355, vw * 0.34);
-      note.style.opacity = Math.max(0, (explode - 0.14) / 0.86).toFixed(2);
-      note.style.transform = `translate(${noteX}px, ${spreadY}px)`;
+      note.style.opacity = Math.max(0, (explode - 0.16) / 0.84).toFixed(3);
+      note.style.transform = `translate(${noteX.toFixed(2)}px, ${spreadY.toFixed(2)}px)`;
     }
   });
+}
+
+function stepAnimation() {
+  const diff = targetProgress - currentProgress;
+  if (Math.abs(diff) < 0.0008) {
+    currentProgress = targetProgress;
+    renderProgress(currentProgress);
+    animId = null;
+    return;
+  }
+  // Gentle eased interpolation so components glide apart slowly and smoothly
+  currentProgress += diff * 0.045;
+  renderProgress(currentProgress);
+  animId = requestAnimationFrame(stepAnimation);
+}
+
+function kickAnimation(nextTarget) {
+  // Keep explosion monotonic once opened, gliding slowly toward the highest scrolled point
+  if (nextTarget > targetProgress) {
+    targetProgress = nextTarget;
+    if (!animId) {
+      animId = requestAnimationFrame(stepAnimation);
+    }
+  }
 }
 
 function bindParentScroll() {
   let win = window, doc = document;
   try { win = window.parent; doc = window.parent.document; } catch (e) {}
+  let baselineTop = null;
+
   const onScroll = () => {
     const iframeEl = window.frameElement;
     if (!iframeEl) return;
     const rect = iframeEl.getBoundingClientRect();
     const vh = win.innerHeight || doc.documentElement.clientHeight || 800;
-    const startY = vh * 0.78;
-    const endY = vh * 0.18;
-    const raw = ((startY - rect.top) / Math.max(1, startY - endY)) * 100;
-    renderProgress(Math.max(0, Math.min(100, raw)));
+    if (baselineTop === null) {
+      baselineTop = Math.max(rect.top, 240);
+    }
+    const scrolled = Math.max(0, baselineTop - rect.top);
+    const travel = Math.max(320, Math.min(460, vh * 0.45));
+    kickAnimation(Math.max(0, Math.min(1, scrolled / travel)));
   };
+
   doc.addEventListener('scroll', onScroll, {passive: true, capture: true});
   win.addEventListener('scroll', onScroll, {passive: true});
-  win.addEventListener('resize', () => { renderProgress(0); onScroll(); }, {passive: true});
+  win.addEventListener('resize', () => { renderProgress(currentProgress); onScroll(); }, {passive: true});
   let el = window.frameElement;
   while (el) {
     el.addEventListener('scroll', onScroll, {passive: true});
