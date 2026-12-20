@@ -73,7 +73,17 @@ Single-rater hand annotation (`label_1` in `data/real_labelling.csv`) tagged all
 
 ---
 
-## 5. Deferred / Unmeasured Human Evaluation Items
+## 5. Human Operation Audit in Investigator Mode (`n = 45` Groups / `51` Ads)
+Three reviewers audited 100% of candidate operation groups (`OP-001` through `OP-045`) in Streamlit **Investigator Mode** (`data/real/audit_log.jsonl`, `49` raw log events resolving via `latest_reviews` to `45` unique groups):
+
+- **Reviewer Coverage:** Areeza (`20` groups), Anshara (`19` groups), Haroon (`6` groups) -> **`45 / 45` groups (`100%`)**
+- **Overall Group Audit Precision:** **`25 / 45` confirmed (`55.56%`)**, `20 / 45` rejected (`44.44%`), covering **`31 / 51` ads (`60.78%`)**
+- **Multi-Ad Linked Operations (`OP-001`–`OP-005`, $\ge 2$ ads, `11` ads):** **`5 / 5` confirmed (`100.00%` precision)** — every cluster produced after Giant-Blob Guard hub filtering was verified as a genuine linked campaign.
+- **Unlinked Single-Ad Groups (`OP-006`–`OP-045`, `40` ads):** **`20 / 40` confirmed (`50.00%`)**, `20 / 40` rejected (`50.00%`) — Investigator triage successfully filtered legitimate unlinked listings out from risky singletons.
+- **Observed Review Throughput (from audit timestamps):** Reviewing `OP-003` through `OP-045` (`43` consecutive groups, `16:26:38Z`–`16:43:52Z`) completed in ~`17.2` minutes (`~24 s` per group on average).
+
+---
+
+## 6. Deferred / Optional Human Evaluation Items
 - **Inter-annotator agreement (`scripts/agreement.py`):** Deferred — `label_1` (`51/51`) was completed by one rater; `label_2` was omitted, so Cohen's $\kappa$ is not computed rather than fabricated.
-- **Precision of flagged ads (human audit sample in Streamlit Investigator Mode):** *[Pending `confirmed / reviewed` count]*
-- **Speed & usefulness test (manual case assembly vs JobTrap Trace):** *[Pending timed comparison]*
+- **Controlled manual vs. JobTrap Trace stopwatch benchmark:** *[Pending explicit manual-baseline timing on one case assembly if needed alongside the observed `~24 s`/group Investigator review throughput above]*
