@@ -1219,9 +1219,9 @@ def render_highlighted_text_html(text: str, flags: list[dict[str, Any]]) -> str:
 
 
 def render_operation_graph_html(group: dict[str, Any], cut_edges: list[dict[str, Any]] | None = None) -> str:
-    """Render an interactive canvas node-link graph for a candidate operation."""
-    ad_nodes = sorted({f"ad:{aid}" for aid in group.get("ad_ids", [])})[:18]
-    sel_nodes = sorted(set(group.get("selectors", [])))[:18]
+    """Render a spacious, zoomable bipartite node-link graph for a candidate operation."""
+    ad_nodes = sorted({f"ad:{aid}" for aid in group.get("ad_ids", [])})[:16]
+    sel_nodes = sorted(set(group.get("selectors", [])))[:16]
     allowed = set(ad_nodes) | set(sel_nodes)
 
     edges = [
@@ -1235,8 +1235,10 @@ def render_operation_graph_html(group: dict[str, Any], cut_edges: list[dict[str,
         for e in group.get("edges", [])
         if e["ad_node"] in allowed and e["target_node"] in allowed
     ]
-    for e in (cut_edges or [])[:10]:
+    for e in (cut_edges or [])[:12]:
         if e["ad_node"] in allowed:
+            if e["target_node"] not in sel_nodes:
+                sel_nodes.append(e["target_node"])
             edges.append({
                 "source": e["ad_node"],
                 "target": e["target_node"],
@@ -1248,85 +1250,161 @@ def render_operation_graph_html(group: dict[str, Any], cut_edges: list[dict[str,
     payload = json.dumps({"ads": ad_nodes, "selectors": sel_nodes, "edges": edges})
     return f"""<!doctype html>
 <html><head><meta charset="utf-8"><style>
-body {{ margin:0; font-family:Inter,system-ui,sans-serif; background:#240612; color:#FAF7F2; border-radius:20px; overflow:hidden; }}
-#wrap {{ position:relative; width:100%; height:310px; background:radial-gradient(circle at 50% 45%, #4A0E24 0%, #240612 100%); }}
-canvas {{ width:100%; height:100%; display:block; }}
-#legend {{ position:absolute; top:10px; left:14px; font-size:11.5px; color:rgba(250,247,242,0.85); background:rgba(0,0,0,0.28); padding:5px 10px; border-radius:999px; }}
-#tip {{ position:absolute; bottom:10px; left:14px; font-size:12px; color:#F7D08A; background:rgba(0,0,0,0.35); padding:5px 12px; border-radius:999px; }}
+body {{ margin:0; font-family:Inter,system-ui,sans-serif; background:#240612; color:#FAF7F2; border-radius:22px; overflow:hidden; }}
+#wrap {{ position:relative; width:100%; height:520px; background:radial-gradient(circle at 50% 40%, #4A0E24 0%, #240612 100%); }}
+canvas {{ width:100%; height:100%; display:block; cursor:grab; }}
+canvas:active {{ cursor:grabbing; }}
+#legend {{ position:absolute; top:12px; left:14px; font-size:11.5px; color:rgba(250,247,242,0.88); background:rgba(0,0,0,0.34); padding:6px 12px; border-radius:999px; backdrop-filter:blur(6px); }}
+#zoombar {{ position:absolute; top:12px; right:14px; display:flex; gap:6px; }}
+.zbtn {{ background:rgba(250,247,242,0.16); color:#FAF7F2; border:1px solid rgba(250,247,242,0.28); border-radius:999px; padding:4px 11px; font-size:12px; font-weight:600; cursor:pointer; }}
+.zbtn:hover {{ background:rgba(247,208,138,0.28); }}
+#tip {{ position:absolute; bottom:12px; left:14px; right:14px; max-width:max-content; font-size:12px; color:#F7D08A; background:rgba(0,0,0,0.42); padding:6px 14px; border-radius:999px; }}
 </style></head><body>
 <div id="wrap">
   <canvas id="g"></canvas>
-  <div id="legend">&#9679; Cream: Ads &nbsp;|&nbsp; &#9670; Gold/Pastel: Selectors &amp; pHash &nbsp;|&nbsp; Dashed: Guard-Cut Bridge</div>
-  <div id="tip">Hover any node to inspect links</div>
+  <div id="legend">&#9679; Cream: Ads &nbsp;|&nbsp; &#9679; Gold/Pastel: Selectors &amp; pHash &nbsp;|&nbsp; Dashed Red: Guard-Cut Bridge</div>
+  <div id="zoombar">
+    <button class="zbtn" id="zin">+</button>
+    <button class="zbtn" id="zout">&minus;</button>
+    <button class="zbtn" id="zreset">Reset</button>
+  </div>
+  <div id="tip">Hover or drag any node &middot; Use + / &minus; to zoom</div>
 </div>
 <script>
 const data = {payload};
 const canvas = document.getElementById('g');
 const tip = document.getElementById('tip');
 const ctx = canvas.getContext('2d');
-let W = 0, H = 0;
-function resize() {{ W = canvas.width = canvas.clientWidth; H = canvas.height = canvas.clientHeight; }}
-resize(); window.addEventListener('resize', resize);
+let W = 0, H = 0, scale = 1.0, panX = 0, panY = 0;
+
+function colorFor(id, type) {{
+  if (type === 'ad') return '#FAF7F2';
+  const k = id.split(':')[0];
+  return ({{phone:'#F4CFD3', whatsapp:'#DCF2CD', wallet:'#F3EBC9', iban:'#D3CCF6', email:'#CFE8F7', phash:'#F7D08A'}})[k] || '#F7D08A';
+}}
 
 const nodes = [];
 const byId = {{}};
-data.ads.forEach((id, i) => {{
-  const a = (i / Math.max(1, data.ads.length)) * Math.PI * 2;
-  const n = {{id, label: id.replace('ad:', ''), type:'ad', x: 180 + Math.cos(a)*95, y: 155 + Math.sin(a)*85, vx:0, vy:0}};
-  nodes.push(n); byId[id] = n;
-}});
-data.selectors.forEach((id, i) => {{
-  const a = (i / Math.max(1, data.selectors.length)) * Math.PI * 2;
-  const n = {{id, label: id.slice(0, 26), type:'sel', x: 460 + Math.cos(a)*110, y: 155 + Math.sin(a)*90, vx:0, vy:0}};
-  nodes.push(n); byId[id] = n;
-}});
+function layoutNodes() {{
+  W = canvas.width = canvas.clientWidth;
+  H = canvas.height = canvas.clientHeight;
+  const padY = 64, usableH = Math.max(200, H - padY * 2);
+  const mobile = W < 620;
+  const leftX = mobile ? W * 0.28 : W * 0.30;
+  const rightX = mobile ? W * 0.72 : W * 0.68;
 
-let hover = null;
+  const adStep = usableH / Math.max(1, data.ads.length);
+  data.ads.forEach((id, i) => {{
+    const y = padY + (i + 0.5) * adStep;
+    const x = leftX + (i % 2 === 0 ? -10 : 10);
+    if (!byId[id]) {{
+      const n = {{id, label: id.replace('ad:', ''), type:'ad', x, y}};
+      nodes.push(n); byId[id] = n;
+    }} else if (!byId[id].pinned) {{
+      byId[id].x = x; byId[id].y = y;
+    }}
+  }});
+
+  const selStep = usableH / Math.max(1, data.selectors.length);
+  data.selectors.forEach((id, i) => {{
+    const y = padY + (i + 0.5) * selStep;
+    const x = rightX + (i % 2 === 0 ? -10 : 10);
+    if (!byId[id]) {{
+      const n = {{id, label: id.length > 28 ? id.slice(0, 26) + '..' : id, type:'sel', x, y}};
+      nodes.push(n); byId[id] = n;
+    }} else if (!byId[id].pinned) {{
+      byId[id].x = x; byId[id].y = y;
+    }}
+  }});
+}}
+layoutNodes();
+window.addEventListener('resize', layoutNodes);
+
+document.getElementById('zin').onclick = () => {{ scale = Math.min(2.2, scale + 0.2); }};
+document.getElementById('zout').onclick = () => {{ scale = Math.max(0.6, scale - 0.2); }};
+document.getElementById('zreset').onclick = () => {{ scale = 1.0; panX = 0; panY = 0; nodes.forEach(n => n.pinned = false); layoutNodes(); }};
+
+let hover = null, dragNode = null, panning = false, lastX = 0, lastY = 0;
+function toWorld(cx, cy) {{
+  return {{ x: (cx - W/2 - panX) / scale + W/2, y: (cy - H/2 - panY) / scale + H/2 }};
+}}
+
+canvas.addEventListener('mousedown', (e) => {{
+  const r = canvas.getBoundingClientRect();
+  const pt = toWorld(e.clientX - r.left, e.clientY - r.top);
+  dragNode = nodes.find(n => Math.hypot(n.x - pt.x, n.y - pt.y) < 18) || null;
+  if (!dragNode) panning = true;
+  lastX = e.clientX; lastY = e.clientY;
+}});
+window.addEventListener('mouseup', () => {{ dragNode = null; panning = false; }});
 canvas.addEventListener('mousemove', (e) => {{
   const r = canvas.getBoundingClientRect();
-  const mx = e.clientX - r.left, my = e.clientY - r.top;
-  hover = nodes.find(n => Math.hypot(n.x - mx, n.y - my) < 16) || null;
-  tip.textContent = hover ? (hover.type === 'ad' ? 'Ad: ' : 'Selector: ') + hover.id : 'Hover any node to inspect links';
+  if (dragNode) {{
+    const pt = toWorld(e.clientX - r.left, e.clientY - r.top);
+    dragNode.x = pt.x; dragNode.y = pt.y; dragNode.pinned = true;
+    return;
+  }}
+  if (panning) {{
+    panX += e.clientX - lastX; panY += e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    return;
+  }}
+  const pt = toWorld(e.clientX - r.left, e.clientY - r.top);
+  hover = nodes.find(n => Math.hypot(n.x - pt.x, n.y - pt.y) < 18) || null;
+  if (hover) {{
+    const rel = data.edges.filter(ed => ed.source === hover.id || ed.target === hover.id);
+    const reasons = [...new Set(rel.map(ed => ed.reason))].slice(0, 2).join(' · ');
+    tip.textContent = (hover.type === 'ad' ? 'Ad ' : 'Clue ') + hover.id + (reasons ? ' — ' + reasons : '');
+  }} else {{
+    tip.textContent = 'Hover or drag any node · Use + / − to zoom';
+  }}
 }});
 
-function step() {{
+function draw() {{
   ctx.clearRect(0, 0, W, H);
-  // Gentle circular anchor layout scaled to canvas width
-  data.ads.forEach((id, i) => {{
-    const a = (i / Math.max(1, data.ads.length)) * Math.PI * 2;
-    const tx = W * 0.30 + Math.cos(a) * Math.min(115, W * 0.16);
-    const ty = H * 0.50 + Math.sin(a) * Math.min(95, H * 0.30);
-    byId[id].x += (tx - byId[id].x) * 0.1; byId[id].y += (ty - byId[id].y) * 0.1;
-  }});
-  data.selectors.forEach((id, i) => {{
-    const a = (i / Math.max(1, data.selectors.length)) * Math.PI * 2;
-    const tx = W * 0.70 + Math.cos(a) * Math.min(125, W * 0.18);
-    const ty = H * 0.50 + Math.sin(a) * Math.min(95, H * 0.30);
-    byId[id].x += (tx - byId[id].x) * 0.1; byId[id].y += (ty - byId[id].y) * 0.1;
-  }});
+  ctx.save();
+  ctx.translate(W/2 + panX, H/2 + panY);
+  ctx.scale(scale, scale);
+  ctx.translate(-W/2, -H/2);
 
   for (const e of data.edges) {{
     const s = byId[e.source], t = byId[e.target];
     if (!s || !t) continue;
     const hi = hover && (hover.id === s.id || hover.id === t.id);
     ctx.save();
-    if (!e.active) ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = !e.active ? 'rgba(244, 102, 114, 0.65)' : (hi ? '#F7D08A' : 'rgba(250, 247, 242, 0.28)');
-    ctx.lineWidth = hi ? 2.4 : 1.2;
-    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+    if (!e.active) ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = !e.active ? 'rgba(244, 102, 114, 0.72)' : (hi ? '#F7D08A' : 'rgba(250, 247, 242, 0.28)');
+    ctx.lineWidth = hi ? 2.6 : 1.4;
+    const mx = (s.x + t.x) / 2;
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y);
+    ctx.bezierCurveTo(mx, s.y, mx, t.y, t.x, t.y);
+    ctx.stroke();
     ctx.restore();
   }}
+
   for (const n of nodes) {{
     const hi = hover && hover.id === n.id;
-    ctx.fillStyle = n.type === 'ad' ? '#FAF7F2' : '#F7D08A';
+    ctx.fillStyle = colorFor(n.id, n.type);
     ctx.beginPath();
-    ctx.arc(n.x, n.y, hi ? 10 : 7, 0, Math.PI * 2);
+    ctx.arc(n.x, n.y, hi ? 11 : 8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(250,247,242,0.88)';
-    ctx.font = '11px Inter, sans-serif';
-    ctx.fillText(n.label, n.x + 11, n.y + 4);
+    ctx.strokeStyle = 'rgba(36, 6, 18, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = hi ? '#F7D08A' : 'rgba(250, 247, 242, 0.92)';
+    ctx.font = (hi ? '600 ' : '500 ') + '12px Inter, sans-serif';
+    if (n.type === 'ad') {{
+      ctx.textAlign = 'right';
+      ctx.fillText(n.label, n.x - 14, n.y + 4);
+    }} else {{
+      ctx.textAlign = 'left';
+      ctx.fillText(n.label, n.x + 14, n.y + 4);
+    }}
   }}
-  requestAnimationFrame(step);
+  ctx.restore();
+  requestAnimationFrame(draw);
 }}
-step();
+draw();
 </script></body></html>"""

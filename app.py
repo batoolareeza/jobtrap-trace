@@ -10,13 +10,28 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
+import jobtrap.blob_guard as _blob_guard_mod
+import jobtrap.case_file as _case_file_mod
+import jobtrap.graph as _graph_mod
+import jobtrap.models as _models_mod
 import jobtrap.review as _review_mod
 import jobtrap.rules as _rules_mod
+import jobtrap.schemes as _schemes_mod
 import jobtrap.ui_theme as _ui_theme_mod
+import jobtrap.weak_labels as _weak_labels_mod
 
-importlib.reload(_rules_mod)
-importlib.reload(_review_mod)
-importlib.reload(_ui_theme_mod)
+for _mod in (
+    _rules_mod,
+    _schemes_mod,
+    _weak_labels_mod,
+    _models_mod,
+    _graph_mod,
+    _blob_guard_mod,
+    _case_file_mod,
+    _review_mod,
+    _ui_theme_mod,
+):
+    importlib.reload(_mod)
 
 from jobtrap.blob_guard import apply_blob_guard
 from jobtrap.case_file import build_case_data, export_case_html, export_case_json, export_case_stix
@@ -300,7 +315,7 @@ def _render_operations_tab(
         e for e in guarded["graph"]["edges"]
         if not e.get("active", True) and e["ad_node"] in ad_node_set
     ]
-    components.html(render_operation_graph_html(group, cut_edges=cut_for_group), height=325)
+    components.html(render_operation_graph_html(group, cut_edges=cut_for_group), height=540)
 
     col_a, col_b = st.columns([2, 1])
     with col_a:
